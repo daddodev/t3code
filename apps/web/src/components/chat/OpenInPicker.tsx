@@ -21,7 +21,12 @@ import {
   useRemoteOpenState,
 } from "../../remoteOpen";
 import { useEnvironment } from "../../state/environments";
-import { ChevronDownIcon, FolderClosedIcon, SquareArrowOutUpRightIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  FolderClosedIcon,
+  SquareArrowOutUpRightIcon,
+  SquareTerminalIcon,
+} from "lucide-react";
 
 import { Group, GroupSeparator } from "../ui/group";
 import {
@@ -189,6 +194,11 @@ const resolveOpenInOptions = (
       Icon: WebStormIcon,
       value: "webstorm",
       kind: "brand",
+    },
+    {
+      Icon: SquareTerminalIcon,
+      value: "neovim",
+      kind: "generic",
     },
     {
       Icon: isMacPlatform(platform)

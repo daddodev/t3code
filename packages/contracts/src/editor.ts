@@ -145,6 +145,9 @@ export const EDITORS = [
     launchStyle: "line-column",
     jetbrainsProductCode: "WS",
   },
+  // nvim-guide-open (~/development/nvim-guide) opens the file in the running nvim for
+  // that project. It takes VS Code's --goto and --new-window arguments.
+  { id: "neovim", label: "Neovim", commands: ["nvim-guide-open"], launchStyle: "goto" },
   { id: "file-manager", label: "File Manager", commands: null, launchStyle: "direct-path" },
 ] as const satisfies ReadonlyArray<EditorDefinition>;
 
