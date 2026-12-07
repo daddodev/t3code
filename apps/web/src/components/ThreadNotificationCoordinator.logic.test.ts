@@ -13,6 +13,7 @@ const working: ThreadNotificationObservation = {
   settled: false,
   completedAt: null,
   backgroundWake: false,
+  backgroundWorkPending: false,
 };
 const completed = (at: number): ThreadNotificationObservation => ({
   attention: null,
@@ -20,6 +21,7 @@ const completed = (at: number): ThreadNotificationObservation => ({
   settled: true,
   completedAt: at,
   backgroundWake: false,
+  backgroundWorkPending: false,
 });
 const waking: ThreadNotificationObservation = { ...working, backgroundWake: true };
 const woke = (at: number): ThreadNotificationObservation => ({
@@ -191,6 +193,28 @@ describe("createThreadNotificationGate", () => {
     vi.advanceTimersByTime(RELEASED_COMPLETION_GRACE_MS);
     expect(notify).toHaveBeenCalledTimes(1);
   });
+
+  it.each([false, true])(
+    "waits after the last subagent finishes before notifying (continuation: %s)",
+    (continues) => {
+      using _timers = fakeTimers();
+      const { notify, observe } = harness();
+      observe(working);
+      observe({ ...working, backgroundWorkPending: true });
+      observe(completed(1));
+      expect(notify).not.toHaveBeenCalled();
+
+      if (continues) {
+        observe(working);
+        vi.advanceTimersByTime(RELEASED_COMPLETION_GRACE_MS);
+        expect(notify).not.toHaveBeenCalled();
+        observe(completed(2));
+      } else {
+        vi.advanceTimersByTime(RELEASED_COMPLETION_GRACE_MS);
+      }
+      expect(notify.mock.calls).toEqual([["thread", "completion"]]);
+    },
+  );
 
   it("drops a pending wake completion when the thread is snoozed", () => {
     using _timers = fakeTimers();

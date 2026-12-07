@@ -16,9 +16,10 @@ export interface ThreadNotificationObservation {
   readonly completedAt: number | null;
   /** The latest run answers a background-work progress wake, like a Monitor line. */
   readonly backgroundWake: boolean;
+  readonly backgroundWorkPending: boolean;
 }
 
-/** Matches the push relay's completion confirmation: a final wake can start right after a progress wake. */
+/** Matches the push relay's confirmation window for a follow-up run to start. */
 export const RELEASED_COMPLETION_GRACE_MS = 5_000;
 
 /**
@@ -41,7 +42,7 @@ export function createThreadNotificationGate<Key>(
 ) {
   // The newest completion already notified, or deliberately skipped.
   const handled = new Map<Key, number>();
-  // Wake completions waiting out the grace, by completion time; no timer while paused.
+  // Completions waiting out the grace, by completion time; no timer while paused.
   const releases = new Map<
     Key,
     { readonly at: number; readonly timer: ReturnType<typeof setTimeout> | undefined }
@@ -86,7 +87,7 @@ export function createThreadNotificationGate<Key>(
       next: ThreadNotificationObservation,
       options: { readonly archived: boolean; readonly quiet: boolean; readonly snoozed: boolean },
     ): void {
-      // The grace survives updates that keep the wake's completion; anything else cancels it.
+      // The grace survives updates that keep the same completion; anything else cancels it.
       const pending = releases.get(key);
       const silenced = options.archived || options.quiet || options.snoozed;
       if (pending?.at === next.completedAt && !silenced) {
@@ -104,7 +105,8 @@ export function createThreadNotificationGate<Key>(
       }
       const at = next.completedAt;
       if (!next.settled || at === null || at <= (handled.get(key) ?? -Infinity)) return;
-      if (next.backgroundWake) {
+      // A child can leave the pending roster before its result starts a continuation.
+      if (next.backgroundWake || prior.backgroundWorkPending) {
         release(key, at);
         return;
       }
