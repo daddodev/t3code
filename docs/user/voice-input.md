@@ -51,7 +51,7 @@ T3 Code saves the audio of every dictation on the device you speak into, while y
 **Settings → Voice → Saved recordings** lists them. From there you can play, download (or share, on mobile), transcribe or delete each one. Transcribing uses the destination and language you have selected now, so you can change either and try again.
 
 - Recordings that were never transcribed stay for 30 days. The others, including ones you cancelled, stay for 7 days. Above 1 GB, T3 Code deletes the oldest transcribed ones first, and never an untranscribed one from the last week.
-- They stay in that browser or app and are not synced. Clearing the browser's site data deletes them, and a private window keeps them only until you close it.
+- They stay in that browser or app and are not synced. Clearing the browser's site data deletes them, a private window keeps them only until you close it, and a phone's own backup may include them.
 - On mobile, an app that closes in the middle of a recording can leave a file that no longer plays, most likely on iOS.
 
 ## Improve recognition and cleanup
