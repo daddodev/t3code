@@ -62,8 +62,12 @@ export function createRecordingLibrary(host: RecordingLibraryHost) {
         recovered.push(entry);
         continue;
       }
-      // A copy that failed, such as on a full disk, is tried again at the next launch.
-      const kept = await settled(entry, { kind: "failed" }).catch(() => entry);
+      // A copy that failed, such as on a full disk, is tried again at each launch for as long as an
+      // untranscribed recording is kept.
+      const expired = expiredVoiceRecordings([{ ...entry, status: "failed" }], host.now());
+      const kept = await settled(entry, { kind: "failed" }).catch(() =>
+        expired.length > 0 ? null : entry,
+      );
       if (!kept) continue;
       recovered.push(kept);
       if (kept !== entry) interrupted.push(kept);

@@ -11,6 +11,7 @@ import { msg } from "gt-i18n";
 
 import { randomUUID, t3Platform } from "../../platform/native.ts";
 import { getNativeVoice } from "../../state/voice.ts";
+import { holdsNoAudio } from "./recordingRead.ts";
 
 const INDEX = "dictations/index.json";
 const path = (file: string) => `dictations/${file}`;
@@ -21,10 +22,12 @@ export const recordingLibrary = createRecordingLibrary({
   readIndex: async () => (await t3Platform().readCacheFile(INDEX)) ?? null,
   writeIndex: (json) => t3Platform().writeCacheFile(INDEX, json),
   keep: async (source) => {
-    // The native reader rejects a missing or empty file.
     const bytes = await getNativeVoice()
       .readRecording(source)
-      .catch(() => null);
+      .catch((error: unknown) => {
+        if (holdsNoAudio(error)) return null;
+        throw error;
+      });
     if (!bytes?.byteLength) return null;
     const file = `${randomUUID()}${source.slice(source.lastIndexOf("."))}`;
     await t3Platform().writeCacheFileBytes(path(file), bytes);
