@@ -2564,7 +2564,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   );
   const startSetupRecording = useStableCallback(() => void speechInput.setup.startRecording());
   // Another draft's recording dims this mic in place, so the footer keeps its width.
-  const showMic = speechInput.available || speechDownload || speechInput.busyElsewhere;
+  // A dictation outlives its connection, and a live microphone always keeps its Stop.
+  const showMic =
+    voiceInputActive || speechInput.available || speechDownload || speechInput.busyElsewhere;
   const speechControls =
     showMic || speechInput.state.phase === "error" ? (
       <>
