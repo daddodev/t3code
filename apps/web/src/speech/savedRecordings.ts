@@ -232,15 +232,23 @@ export function startSavedRecording(onUnsaved: (error: unknown) => void): Record
           durationMs: Math.round((sizeBytes / BYTES_PER_SECOND) * 1000),
         };
         await transact("readwrite", (recordings, audio) => {
-          const write = () => {
-            recordings.put(next);
+          const write = (row: SavedVoiceRecording) => {
+            recordings.put(row);
             if (pcm.byteLength > 0) audio.put(pcm, [next.id, position]);
           };
-          if (position === 0) return write();
-          // Deleted from the list since: settling a retry must not bring it back.
-          const existing = recordings.getKey(next.id);
+          if (position === 0) return write(next);
+          const existing = recordings.get(next.id);
           existing.addEventListener("success", () => {
-            if (existing.result !== undefined) write();
+            const row = existing.result as SavedVoiceRecording | undefined;
+            // Deleted from the list since: settling a retry must not bring it back.
+            if (!row) return;
+            // Transcribed from the list since: a retry that failed must not take that away.
+            const { status, transcript } = row;
+            write(
+              status === "transcribed" && next.status === "failed"
+                ? { ...next, status, transcript }
+                : next,
+            );
           });
         });
         // Only the size: the recording may have settled while this was being written.

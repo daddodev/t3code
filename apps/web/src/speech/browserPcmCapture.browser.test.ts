@@ -157,6 +157,17 @@ it("keeps speech from both sides of a brief mute, and reports a track that ends 
   );
 });
 
+it("still has the last recording after the next one starts, for audio the browser would not store", async () => {
+  using microphone = await recordingMicrophone();
+  microphone.speak(1_600);
+  await microphone.recorder.stop();
+  const uri = microphone.recorder.uri!;
+  await microphone.recorder.prepareToRecordAsync(new AbortController().signal);
+  const kept = await fetch(uri).then((response) => response.arrayBuffer());
+  expect(kept.byteLength).toBe(1_600 * Int16Array.BYTES_PER_ELEMENT);
+  URL.revokeObjectURL(uri);
+});
+
 it("reports a failure when the audio context stops running mid-recording", async () => {
   using microphone = await recordingMicrophone();
   microphone.context.state = "suspended";

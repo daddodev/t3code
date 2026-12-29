@@ -140,10 +140,16 @@ function transcriptionOptions(
   };
 }
 
+let unsavedOffer: string | null = null;
+function closeUnsavedOffer() {
+  if (unsavedOffer) toastManager.close(unsavedOffer);
+  unsavedOffer = null;
+}
+
 /** The last way out for audio the browser would not store: a file, while this page still has it. */
 async function offerUnsavedRecording(uri: string) {
   const m = await getMessages();
-  toastManager.add({
+  unsavedOffer = toastManager.add({
     type: "warning",
     timeout: 0,
     title: m(msg("This recording couldn’t be saved")),
@@ -358,8 +364,9 @@ export class VoiceInputSession {
       // Not awaited: a slow disk must not hold the microphone's session.
       onRecordingOutcome: (uri, outcome) => {
         void platform.settleRecording(outcome);
-        if (!platform.isRecordingUnsaved()) return;
-        if (uri && outcome.kind === "failed") void offerUnsavedRecording(uri);
+        closeUnsavedOffer();
+        if (outcome.kind !== "failed" || !platform.isRecordingUnsaved()) return;
+        if (uri) void offerUnsavedRecording(uri);
         throw new Error("The browser refused to store this recording.");
       },
       postProcess,

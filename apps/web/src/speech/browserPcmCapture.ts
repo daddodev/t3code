@@ -92,7 +92,7 @@ export function createBrowserPcmCapture(
       if (!captureSignal) throw translatableError(msg("Voice transcription is not prepared."));
       signal = captureSignal;
       captureSignal.throwIfAborted();
-      if (recordingUri) URL.revokeObjectURL(recordingUri);
+      // `deleteRecording` frees the last one. Audio the browser would not store is still offered.
       recordingUri = null;
       chunks = [];
       saved = undefined;
