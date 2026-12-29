@@ -46,6 +46,7 @@ import { translatableMessage } from "@t3tools/client-runtime/errors";
 import { onAppStateChange } from "../platform/deviceSignals.ts";
 import { platformFetch } from "../platform/globals.ts";
 import { randomUUID } from "../platform/native.ts";
+import { createWebSocket } from "../platform/webSocket.ts";
 import { environmentPresentations } from "./environments.ts";
 import { preferencesAtom } from "./preferences.ts";
 import { appAtomRegistry } from "./registry.ts";
@@ -270,6 +271,7 @@ function makeEnvironmentTranscriber(
                   pcm,
                   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
                   canSend,
+                  createWebSocket,
                 )
               : transcribeEnvironmentPcm(
                   prepared,
@@ -299,7 +301,8 @@ export const voiceRouteAtom = Atom.make((get) => {
       connection &&
       makeEnvironmentTranscriber(
         connection,
-        () => registry.get(voiceGrantAtom) === grant && registry.get(connectionAtom) === connection,
+        // Consent names an environment. A reconnect to it is not a new choice.
+        () => registry.get(voiceGrantAtom) === grant,
         cloud,
       ),
   };

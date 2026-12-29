@@ -165,6 +165,8 @@ final class HybridT3Platform: HybridT3PlatformSpec {
   func copyCacheFile(path: String, destination: String) throws -> any Promise<String> {
     return .async {
       let copy = try Self.cacheURL(destination)
+      try FileManager.default.createDirectory(
+        at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
       try FileManager.default.copyItem(at: Self.cacheURL(path), to: copy)
       return copy.absoluteString
     }
@@ -461,14 +463,17 @@ final class HybridT3Platform: HybridT3PlatformSpec {
     }
   }
 
-  /// Caches/t3code/<path>. The system may purge it, which only costs a refetch.
+  /// Caches/t3code/<path>. The system may purge it, which only costs a refetch. Dictation audio
+  /// cannot be fetched again, so it goes to Application Support.
   private static func cacheURL(_ path: String) throws -> URL {
     let components = path.split(separator: "/")
     guard !components.isEmpty, !components.contains(where: { $0 == ".." || $0 == "." }) else {
       throw RuntimeError("Invalid cache path \(path)")
     }
+    let directory: FileManager.SearchPathDirectory =
+      components[0] == "dictations" ? .applicationSupportDirectory : .cachesDirectory
     let base = try FileManager.default
-      .url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+      .url(for: directory, in: .userDomainMask, appropriateFor: nil, create: true)
       .appendingPathComponent("t3code", isDirectory: true)
     return components.reduce(base) { $0.appendingPathComponent(String($1)) }
   }

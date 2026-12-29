@@ -294,7 +294,8 @@ export const voiceRouteAtom = Atom.make((get) => {
       connection &&
       environmentTranscriber(
         connection,
-        () => registry.get(voiceGrantAtom) === grant && registry.get(connectionAtom) === connection,
+        // Consent names an environment. A reconnect to it is not a new choice.
+        () => registry.get(voiceGrantAtom) === grant,
         cloud,
       ),
   };

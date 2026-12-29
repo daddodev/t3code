@@ -19,6 +19,7 @@ function recordingsDirectory(): Directory {
   return directory;
 }
 const savedFile = (name: string) => new File(recordingsDirectory(), name);
+const playbackFile = (name: string) => new File(Paths.cache, `dictation-${name}.wav`);
 
 /** Every dictation's audio, in the app's documents until it expires or the person deletes it. */
 export const recordingLibrary = createRecordingLibrary({
@@ -27,9 +28,11 @@ export const recordingLibrary = createRecordingLibrary({
     return index.exists ? index.text() : null;
   },
   writeIndex: async (json) => {
-    const index = savedFile("index.json");
-    index.create({ intermediates: true, overwrite: true });
-    index.write(json);
+    // Expo truncates before it writes, and a cut-off index would orphan every recording.
+    const staged = savedFile("index.tmp");
+    staged.create({ intermediates: true, overwrite: true });
+    staged.write(json);
+    staged.moveSync(savedFile("index.json"), { overwrite: true });
   },
   keep: async (source) => {
     const recorded = new File(source);
@@ -39,8 +42,7 @@ export const recordingLibrary = createRecordingLibrary({
     return { file, sizeBytes: recorded.size };
   },
   remove: async (name) => {
-    const file = savedFile(name);
-    if (file.exists) file.delete();
+    for (const file of [savedFile(name), playbackFile(name)]) if (file.exists) file.delete();
   },
   randomId: uuidv4,
   now: Date.now,
@@ -70,7 +72,7 @@ export async function playableRecordingUri(recording: LibraryRecording): Promise
   if (recording.file === null) return null;
   const file = savedFile(recording.file);
   if (!file.exists || !recording.file.endsWith(".pcm")) return file.exists ? file.uri : null;
-  const wav = new File(Paths.cache, `dictation-${recording.id}.wav`);
+  const wav = playbackFile(recording.file);
   wav.create({ overwrite: true });
   wav.write(encodeSpeechWav({ s16le: await decodeRecording(file.uri) }));
   return wav.uri;

@@ -689,7 +689,9 @@ class HybridT3Platform : HybridT3PlatformSpec() {
       if (parts.isEmpty() || parts.any { it == "." || it == ".." }) {
         throw IllegalArgumentException("Invalid cache path $path")
       }
-      val base = File(AndroidHost.context.cacheDir, "t3code")
+      // The system may purge the cache, and dictation audio cannot be fetched again.
+      val root = if (parts[0] == "dictations") AndroidHost.context.filesDir else AndroidHost.context.cacheDir
+      val base = File(root, "t3code")
       return parts.fold(base) { acc, segment -> File(acc, segment) }
     }
 

@@ -36,6 +36,9 @@ const openSocket = makeConstructor((url, headers) =>
     ? openHeaderSocket(url, headers)
     : new NitroWebSocket(url),
 );
+/** For shared code that expects the global `WebSocket`, which this runtime lacks. */
+export const createWebSocket = (url: string) => openSocket(url);
+
 let tracedSocketCount = 0;
 const shellRequestTag = JSON.stringify(ORCHESTRATION_V2_WS_METHODS.subscribeShell);
 
