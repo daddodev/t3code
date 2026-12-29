@@ -3845,8 +3845,13 @@
   "1772cf06f647b1bf": "Voice recording was interrupted.",
   "5b8c82da953a2290": "Voice input stopped when the app moved to the background.",
   "1d14864a4e15c953": "Could not finish voice recording.",
-  "30ddc1e7b6b674a5": "The draft changed while voice input was running. The transcript was not added.",
+  "8a21eb10aad382e9": "The draft changed while voice input was running. The transcript is in Settings → Voice → Saved recordings.",
   "b41988d3bac56d0c": "No speech was detected.",
+  "71c5c59d780cc21a": "Voice transcription failed.",
+  "127b5da8bca6b574": "Recording now",
+  "2ab77082c082127f": "Not transcribed",
+  "95f058cd19a7f049": "Transcribed",
+  "32d36ada11ede75b": "Attached to a message",
   "7f312331e19e4fea": "Live transcription stopped responding.",
   "2dbbedc82a1e6f3b": "Voice transcription was cancelled.",
   "3fe7f357b504912f": "Voice consent was revoked.",
@@ -8290,7 +8295,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8299,7 +8308,11 @@
           [
             "term",
             "select",
-            { "cr": "change requests", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "change requests",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9081,7 +9094,10 @@
   "e6a7b5c15491a5bc": "The model is not ready. Try downloading it again.",
   "0237efa9069e2814": "Could not download the model. Check this environment's connection and try again.",
   "1b2183fa95a0b204": [["provider"], " via ", ["environment"]],
+  "acda6b9c30387cd7": "Open recordings",
   "f9aca37d9d1c0ab4": "Voice input has no draft to record into.",
+  "cd85878c946b1f14": "This recording isn’t being saved",
+  "00387b063d7f4dd7": "Your browser refused to store its audio. Keep this page open until the transcript arrives.",
   "1b97c33e42a717f1": "The draft's environment is unavailable for transcript cleanup.",
   "1db011556ef33d67": "The original transcript was added.",
   "6efe47ed9a984825": "Transcript cleanup failed",
@@ -11093,6 +11109,8 @@
   "030c223510aac9d2": "Transcription failed",
   "7451ec36a3e4cc08": "Draft changed",
   "cfabc77556534791": "No speech heard",
+  "03c726f604087811": "A dictation was cut short",
+  "78002ca272e67e34": "Its audio is saved in Settings → Voice. You can still transcribe it.",
   "4088b8d2029e575b": "Mic failed",
   "d6fd95d65cb98387": "Mic disconnected",
   "34e472ad2c868a09": "Open voice settings",
@@ -11101,6 +11119,7 @@
   "6f2675f0185e0a7c": "Record again",
   "a3edb5a4f8bb2dce": "Dismiss voice input error",
   "991e292dfcee7568": ["Dismiss (", ["shortcut"], ")"],
+  "e3aff5e4dc9d60be": "The audio is saved in Settings → Voice.",
   "670c758e070f7814": "Couldn’t list microphones. The system default still works.",
   "fa38abe377bfcea4": "Saved microphone",
   "2d305326dda2e5da": "System default",
@@ -13449,7 +13468,17 @@
   "ec4bf0bce12d6b9c": "Linking...",
   "3e42814d5a07cf27": "Link",
   "2fa87a620c5db1e0": "Link pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " wants to merge into ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " wants to merge into ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Could not save maintainer access",
   "0132728080519974": [
     "Failed to copy ",
@@ -15130,7 +15159,14 @@
   "90084d8fffa782d8": "Linked by you",
   "d7ed527e069220cf": "Created from this thread",
   "8f6d43742110dd63": "Linked by the agent",
-  "a3d03da7c8b9912e": ["linked", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "linked",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Found in the stack",
   "edd5611a96a67013": "Dismissed",
   "3d6039f3e56f6448": "Waiting for host state",
@@ -15162,10 +15198,24 @@
   "5f029a6440de2840": "Linked items unavailable",
   "f4c3f09d10b451b3": "The thread's environment is not available.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " linked"], "other": [["count"], " linked"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " linked"],
+        "other": [["count"], " linked"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " open"], "other": [["count"], " open"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open"],
+        "other": [["count"], " open"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Watching: the agent wakes when checks finish, someone comments, or the branch conflicts",
   "15a560968264b0ed": "Open",
@@ -15856,7 +15906,16 @@
   "e05df18a60c4310e": "Shared policy",
   "1a242d5421628927": "Controls whether background work may run after a subscribed interval fires.",
   "77fdf9a4e5c0285d": "Refresh remote branch status in the background.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "second", "other": "seconds" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "second",
+        "other": "seconds"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Provider health interval",
   "bae66b38e31db722": "Refresh provider availability, versions, and auth state. Model catalog updates follow Provider update checks.",
   "4105164e21ea3baf": "Host power monitor",
@@ -18529,6 +18588,30 @@
   "ffd3cdd328e21c9d": "Copy",
   "8693499e957364d1": "Get more tunnels",
   "903d91cbbe864b52": "No saved remote environments",
+  "690050900d2c4300": ["Play the recording from ", ["time"]],
+  "a6935f23cae93828": "Play",
+  "1619096be42f953f": ["Download the recording from ", ["time"]],
+  "53120bedb6aac1e1": ["Delete the recording from ", ["time"]],
+  "77000ba6253a3cb8": "Delete this recording? It was never transcribed, so what you said will be gone.",
+  "5f56ba266f62cb7d": "Delete",
+  "c6938eea6d912f1f": ["Recording from ", ["time"]],
+  "7aed44369d2de3c6": "Copy transcript",
+  "21ed6c3ce6150147": "Saved recordings",
+  "52a379dcf9c3ddae": [
+    "Dictation audio stays in this browser for ",
+    ["settledDays"],
+    " days, or ",
+    ["failedDays"],
+    " days if it was never transcribed. Transcribing one sends it to the destination above."
+  ],
+  "a5afb7527099c646": "Delete all saved recordings? Any that were never transcribed can’t be recovered.",
+  "454afcf43be70ec9": "No recordings yet",
+  "8c0893b70f19bf8c": "Dictate something and its audio appears here.",
+  "557302853a6fc25b": ["Show all ", ["count"]],
+  "ed5cb3f1267a744b": "Stop transcribing",
+  "05793d91b5b92204": "Transcribe again",
+  "8f4aa289851dbc88": "Transcribe",
+  "f01e24975e99850b": "Delete all",
   "b7ea7dfbb8ca647c": "Su",
   "eaa3e59bdbab5a0c": "Mo",
   "e18b319fd0e2ab91": "Tu",
@@ -21044,6 +21127,7 @@
   "81770023a27be38a": "speech voice transcription vocabulary names glossary alias",
   "85ee6e84044167f7": "speech voice transcription vocabulary shared dictionary team environment glossary",
   "a50d607b7b8b5313": "speech voice transcript cleanup provider model post-processing",
+  "335c300943c004e9": "voice dictation audio recover lost failed retry transcription play download delete",
   "6a8e01b8ad05ad37": "speech voice cleanup sorry scratch that fix mistake",
   "dcbb63960222cddf": "voice speech vad silero pauses noise",
   "69b0b58c2f98cecc": "voice speech transcription hesitation um uh cleanup",
@@ -23465,8 +23549,23 @@
   "a0a40e4f3b7652dd": [["label"], " entries"],
   "6bfbb7478e35f0f6": "dictionary",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" ", "via", " ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " ",
+        "via",
+        " ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
   "c626556267b04869": "Dictation wasn’t sent. Secure or remove the keys in the original draft, then send again.",
@@ -23490,11 +23589,21 @@
     " owner in Source control settings."
   ],
   "a21254b9f28477f8": [["label"], " account for ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Default (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Default (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Default",
   "9074ac3bf0bf490a": [
     "This login is no longer signed in, so ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " uses the default account."
   ],
   "4e1b110c75783939": "Clear override",

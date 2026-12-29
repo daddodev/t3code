@@ -11,6 +11,7 @@ export {
   type VoiceInputState,
   type VoiceRecorder,
   type VoiceRecordingHandler,
+  type VoiceRecordingOutcome,
   type VoiceRecorderStatus,
 } from "./controller.ts";
 export {
@@ -36,6 +37,7 @@ export {
   prewarmEnvironmentSpeech,
   unloadEnvironmentSpeechModel,
   transcribeEnvironmentPcm,
+  transcribeEnvironmentRecording,
   updateEnvironmentSpeechAcceleration,
   updateEnvironmentSpeechModelUnloadTimeout,
 } from "./environment.ts";
@@ -48,12 +50,30 @@ export {
   VOICE_AUDIO_GRANT_STORAGE_KEY,
   voiceAudioGrantSavedKey,
 } from "./destination.ts";
+export {
+  createRecordingRetries,
+  expiredVoiceRecordings,
+  interruptedRecordingNotice,
+  isUntranscribed,
+  orderSavedRecordings,
+  savedRecordingStatus,
+  SETTLED_RECORDING_DAYS,
+  UNTRANSCRIBED_RECORDING_DAYS,
+  type SavedVoiceRecording,
+} from "./recordings.ts";
+export {
+  createRecordingLibrary,
+  type LibraryRecording,
+  type RecordingLibrary,
+  type RecordingLibraryHost,
+} from "./recordingLibrary.ts";
 export { openSpeechStream } from "./stream.ts";
 export {
   VoiceTranscriptionError,
   throwIfVoiceTranscriptionAborted,
   type PreparedVoiceTranscription,
   type VoiceStreamingSession,
+  type VoicePreparationOptions,
   type VoiceTranscriber,
   type VoiceTranscriptionErrorCode,
   type VoiceTranscriptionOptions,

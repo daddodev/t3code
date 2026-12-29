@@ -3981,8 +3981,13 @@
   "1772cf06f647b1bf": "Die Sprachaufnahme wurde unterbrochen.",
   "5b8c82da953a2290": "Die Spracheingabe wurde beendet, als die App in den Hintergrund wechselte.",
   "1d14864a4e15c953": "Die Sprachaufnahme konnte nicht abgeschlossen werden.",
-  "30ddc1e7b6b674a5": "Der Entwurf hat sich während der Spracheingabe geändert. Das Transkript wurde nicht eingefügt.",
+  "8a21eb10aad382e9": "Der Entwurf wurde während der Spracheingabe geändert. Das Transkript liegt unter Einstellungen → Spracheingabe → Gespeicherte Aufnahmen.",
   "b41988d3bac56d0c": "Es wurde keine Sprache erkannt.",
+  "71c5c59d780cc21a": "Sprachtranskription fehlgeschlagen.",
+  "127b5da8bca6b574": "Nimmt gerade auf",
+  "2ab77082c082127f": "Nicht transkribiert",
+  "95f058cd19a7f049": "Transkribiert",
+  "32d36ada11ede75b": "An eine Nachricht angehängt",
   "7f312331e19e4fea": "Die Live-Transkription reagiert nicht mehr.",
   "2dbbedc82a1e6f3b": "Die Sprachtranskription wurde abgebrochen.",
   "3fe7f357b504912f": "Die Einwilligung zur Spracheingabe wurde widerrufen.",
@@ -9318,7 +9323,10 @@
   "e6a7b5c15491a5bc": "Das Modell ist nicht bereit. Lade es erneut herunter.",
   "0237efa9069e2814": "Das Modell konnte nicht heruntergeladen werden. Prüfe die Verbindung dieser Umgebung und versuche es erneut.",
   "1b2183fa95a0b204": [["provider"], " über ", ["environment"]],
+  "acda6b9c30387cd7": "Aufnahmen öffnen",
   "f9aca37d9d1c0ab4": "Die Spracheingabe hat keinen Entwurf, in den sie aufnehmen kann.",
+  "cd85878c946b1f14": "Diese Aufnahme wird nicht gespeichert",
+  "00387b063d7f4dd7": "Dein Browser konnte das Audio nicht speichern. Lass diese Seite geöffnet, bis das Transkript da ist.",
   "1b97c33e42a717f1": "Die Umgebung des Entwurfs ist für die Transkriptbereinigung nicht verfügbar.",
   "1db011556ef33d67": "Das ursprüngliche Transkript wurde eingefügt.",
   "6efe47ed9a984825": "Transkriptbereinigung fehlgeschlagen",
@@ -11393,6 +11401,8 @@
   "030c223510aac9d2": "Transkription fehlgeschlagen",
   "7451ec36a3e4cc08": "Entwurf geändert",
   "cfabc77556534791": "Keine Sprache erkannt",
+  "03c726f604087811": "Ein Diktat wurde unterbrochen",
+  "78002ca272e67e34": "Das Audio ist unter Einstellungen → Spracheingabe gespeichert. Du kannst es noch transkribieren.",
   "4088b8d2029e575b": "Mikrofon fehlgeschlagen",
   "d6fd95d65cb98387": "Mikrofon getrennt",
   "34e472ad2c868a09": "Spracheinstellungen öffnen",
@@ -11401,6 +11411,7 @@
   "6f2675f0185e0a7c": "Erneut aufnehmen",
   "a3edb5a4f8bb2dce": "Fehler der Spracheingabe schließen",
   "991e292dfcee7568": ["Schließen (", ["shortcut"], ")"],
+  "e3aff5e4dc9d60be": "Das Audio ist unter Einstellungen → Spracheingabe gespeichert.",
   "670c758e070f7814": "Mikrofone konnten nicht aufgelistet werden. Der Systemstandard funktioniert weiterhin.",
   "fa38abe377bfcea4": "Gespeichertes Mikrofon",
   "2d305326dda2e5da": "Systemstandard",
@@ -13809,7 +13820,17 @@
   "ec4bf0bce12d6b9c": "Wird verknüpft...",
   "3e42814d5a07cf27": "Verknüpfen",
   "2fa87a620c5db1e0": "Pull Request verknüpfen",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " möchte mergen in ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " möchte mergen in ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Maintainer-Zugriff konnte nicht gespeichert werden",
   "0132728080519974": [
     [
@@ -15389,7 +15410,14 @@
   "90084d8fffa782d8": "Von dir verknüpft",
   "d7ed527e069220cf": "Aus diesem Thread erstellt",
   "8f6d43742110dd63": "Vom Agenten verknüpft",
-  "a3d03da7c8b9912e": ["verknüpft", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "verknüpft",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Im Stack gefunden",
   "edd5611a96a67013": "Verworfen",
   "3d6039f3e56f6448": "Warte auf Status des Hosts",
@@ -15418,10 +15446,24 @@
   "5f029a6440de2840": "Verknüpfte Elemente nicht verfügbar",
   "f4c3f09d10b451b3": "Die Umgebung des Threads ist nicht verfügbar.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " verknüpft"], "other": [["count"], " verknüpft"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " verknüpft"],
+        "other": [["count"], " verknüpft"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " offen"], "other": [["count"], " offen"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " offen"],
+        "other": [["count"], " offen"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Beobachtet: Der Agent wird geweckt, wenn Checks fertig sind, jemand kommentiert oder der Branch Konflikte hat",
   "15a560968264b0ed": "Öffnen",
@@ -16121,7 +16163,16 @@
   "e05df18a60c4310e": "Gemeinsame Richtlinie",
   "1a242d5421628927": "Steuert, ob Hintergrundarbeit laufen darf, nachdem ein abonniertes Intervall ausgelöst wurde.",
   "77fdf9a4e5c0285d": "Status der Remote-Branches im Hintergrund aktualisieren.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "Sekunde", "other": "Sekunden" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "Sekunde",
+        "other": "Sekunden"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervall für Anbieterzustand",
   "bae66b38e31db722": "Verfügbarkeit, Versionen und Anmeldestatus der Anbieter aktualisieren. Aktualisierungen des Modellkatalogs folgen den Update-Prüfungen der Anbieter.",
   "4105164e21ea3baf": "Energiemonitor des Hosts",
@@ -18823,6 +18874,30 @@
   "ffd3cdd328e21c9d": "Kopieren",
   "8693499e957364d1": "Mehr Tunnel erhalten",
   "903d91cbbe864b52": "Keine gespeicherten Remote-Umgebungen",
+  "690050900d2c4300": ["Aufnahme vom ", ["time"], " abspielen"],
+  "a6935f23cae93828": "Abspielen",
+  "1619096be42f953f": ["Aufnahme vom ", ["time"], " herunterladen"],
+  "53120bedb6aac1e1": ["Aufnahme vom ", ["time"], " löschen"],
+  "77000ba6253a3cb8": "Diese Aufnahme löschen? Sie wurde nie transkribiert, das Gesagte ist dann verloren.",
+  "5f56ba266f62cb7d": "Löschen",
+  "c6938eea6d912f1f": ["Aufnahme vom ", ["time"]],
+  "7aed44369d2de3c6": "Transkript kopieren",
+  "21ed6c3ce6150147": "Gespeicherte Aufnahmen",
+  "52a379dcf9c3ddae": [
+    "Diktataudio bleibt ",
+    ["settledDays"],
+    " Tage in diesem Browser, ohne Transkript ",
+    ["failedDays"],
+    " Tage. Beim Transkribieren wird es an das oben gewählte Ziel gesendet."
+  ],
+  "a5afb7527099c646": "Alle gespeicherten Aufnahmen löschen? Nicht transkribierte lassen sich nicht wiederherstellen.",
+  "454afcf43be70ec9": "Noch keine Aufnahmen",
+  "8c0893b70f19bf8c": "Diktiere etwas, dann erscheint das Audio hier.",
+  "557302853a6fc25b": ["Alle ", ["count"], " anzeigen"],
+  "ed5cb3f1267a744b": "Transkription stoppen",
+  "05793d91b5b92204": "Erneut transkribieren",
+  "8f4aa289851dbc88": "Transkribieren",
+  "f01e24975e99850b": "Alle löschen",
   "b7ea7dfbb8ca647c": "So",
   "eaa3e59bdbab5a0c": "Mo",
   "e18b319fd0e2ab91": "Di",
@@ -21386,6 +21461,7 @@
   "81770023a27be38a": "sprache spracheingabe transkription vokabular namen glossar alias",
   "85ee6e84044167f7": "sprache spracheingabe transkription vokabular gemeinsames wörterbuch team umgebung glossar",
   "a50d607b7b8b5313": "sprache spracheingabe transkript bereinigung anbieter modell nachbearbeitung",
+  "335c300943c004e9": "stimme diktat audio wiederherstellen verloren fehlgeschlagen erneut transkription abspielen herunterladen löschen",
   "6a8e01b8ad05ad37": "sprache spracheingabe bereinigung sorry vergiss das fehler korrigieren",
   "dcbb63960222cddf": "spracheingabe sprache vad silero pausen rauschen",
   "69b0b58c2f98cecc": "spracheingabe sprache transkription zögern äh ähm bereinigung",
@@ -23844,8 +23920,21 @@
   "a0a40e4f3b7652dd": [["label"], ": Einträge"],
   "6bfbb7478e35f0f6": "Wörterbuch",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" über ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " über ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Die Skill-Anweisungen konnten nicht eingefügt werden. Wähle eine vollständige, lesbare lokale Skill-Datei.",
   "c626556267b04869": "Das Diktat wurde nicht gesendet. Sichere oder entferne die Schlüssel im ursprünglichen Entwurf und sende ihn erneut.",
@@ -23869,11 +23958,21 @@
     " in den Versionskontrolle-Einstellungen."
   ],
   "a21254b9f28477f8": [["label"], " Konto für ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Standard (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Standard (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Standard",
   "9074ac3bf0bf490a": [
     "Diese Anmeldung ist nicht mehr angemeldet, daher verwendet ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " das Standardkonto."
   ],
   "4e1b110c75783939": "Überschreibung entfernen",

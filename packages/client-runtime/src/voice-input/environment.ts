@@ -12,6 +12,7 @@ import {
   EnvironmentInternalError,
   EnvironmentRequestInvalidError,
   OpenRouterSignInError,
+  SPEECH_SAMPLE_RATE,
   SPEECH_STREAM_PATH,
   SPEECH_SYNTHESIS_AUDIO_PATH,
   SpeechSynthesisError,
@@ -35,7 +36,10 @@ import {
   makeEnvironmentHttpApiUrlBuilder,
 } from "../rpc/http.ts";
 import { executeAuthenticatedEnvironmentHttpRequest } from "../state/environmentHttpAuth.ts";
+import { messageFromError, translatableMessage } from "../errors/translatable.ts";
+import { openSpeechStream } from "./stream.ts";
 import { VoiceTranscriptionError } from "./transcription.ts";
+import { msg } from "gt-i18n";
 
 const INFERENCE_OR_DOWNLOAD_TIMEOUT_MS = 30 * 60_000;
 const isEnvironmentInternalError = Schema.is(EnvironmentInternalError);
@@ -345,6 +349,64 @@ export const transcribeEnvironmentPcm = (
         payload: encodeSpeechPcmRequest(uploadableAudio(prepared, pcm), options),
       }),
   });
+
+// Two minutes of audio. A slow host needs under half a minute for it, so one request is enough.
+const LONG_RECORDING_PCM16_BYTES = 2 * 60 * SPEECH_SAMPLE_RATE * Int16Array.BYTES_PER_ELEMENT;
+
+/**
+ * Transcribes finished audio on an environment. A long recording goes through the speech socket:
+ * the environment acknowledges it piece by piece, where one request would stay silent for the
+ * minutes a slow host needs, longer than a tunnel keeps it open.
+ */
+export const transcribeEnvironmentRecording = Effect.fn(
+  "clientRuntime.voiceInput.transcribeRecording",
+)(function* (
+  prepared: PreparedConnection,
+  pcm: { readonly s16le: Uint8Array },
+  options: SpeechTranscriptionOptions,
+  canSend: () => boolean,
+  createSocket?: (url: string) => WebSocket,
+) {
+  if (pcm.s16le.byteLength > LONG_RECORDING_PCM16_BYTES) {
+    const status = yield* getEnvironmentSpeechStatus(prepared);
+    // Streaming decoders do not translate.
+    const translates =
+      options.speechTranslateToEnglish && status.supported && status.supportsTranslation;
+    if (
+      status.supported &&
+      status.supportsStreamPcm16 &&
+      (status.supportsStreaming ? !translates : status.supportsBufferedStreaming)
+    ) {
+      const url = yield* getEnvironmentSpeechStreamUrl(prepared);
+      return yield* Effect.tryPromise({
+        try: async (signal) => {
+          const stream = openSpeechStream({
+            url,
+            options,
+            audioEncoding: "pcm16",
+            partialText: false,
+            signal,
+            canSend,
+            onText: () => {},
+            onError: () => {},
+            ...(createSocket ? { createSocket } : {}),
+          });
+          stream.feed(pcm);
+          return { text: await stream.finish() };
+        },
+        catch: (cause) =>
+          new VoiceTranscriptionError({
+            code: "transcription-failed",
+            ...(cause instanceof Error
+              ? messageFromError(cause)
+              : translatableMessage(msg("Voice transcription failed."))),
+            cause,
+          }),
+      });
+    }
+  }
+  return yield* transcribeEnvironmentPcm(prepared, pcm, options, canSend);
+});
 
 /** Sends the transcript and draft context to a provider on `prepared`; a separate opt-in. */
 export const postProcessEnvironmentTranscript = (

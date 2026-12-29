@@ -3944,8 +3944,13 @@
   "1772cf06f647b1bf": "Se interrumpió la grabación de voz.",
   "5b8c82da953a2290": "La entrada de voz se detuvo al pasar la app a segundo plano.",
   "1d14864a4e15c953": "No se pudo terminar la grabación de voz.",
-  "30ddc1e7b6b674a5": "El borrador cambió mientras la entrada de voz estaba activa. No se añadió la transcripción.",
+  "8a21eb10aad382e9": "El borrador cambió durante la entrada de voz. La transcripción está en Ajustes → Voz → Grabaciones guardadas.",
   "b41988d3bac56d0c": "No se detectó voz.",
+  "71c5c59d780cc21a": "Falló la transcripción de voz.",
+  "127b5da8bca6b574": "Grabando ahora",
+  "2ab77082c082127f": "Sin transcribir",
+  "95f058cd19a7f049": "Transcrita",
+  "32d36ada11ede75b": "Adjunta a un mensaje",
   "7f312331e19e4fea": "La transcripción en directo dejó de responder.",
   "2dbbedc82a1e6f3b": "Se canceló la transcripción de voz.",
   "3fe7f357b504912f": "Se revocó el consentimiento de voz.",
@@ -8429,7 +8434,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8438,7 +8447,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitudes de cambios", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9224,7 +9237,10 @@
   "e6a7b5c15491a5bc": "El modelo no está listo. Prueba a descargarlo de nuevo.",
   "0237efa9069e2814": "No se pudo descargar el modelo. Comprueba la conexión de este entorno y vuelve a intentarlo.",
   "1b2183fa95a0b204": [["provider"], " a través de ", ["environment"]],
+  "acda6b9c30387cd7": "Abrir grabaciones",
   "f9aca37d9d1c0ab4": "La entrada de voz no tiene ningún borrador en el que grabar.",
+  "cd85878c946b1f14": "Esta grabación no se está guardando",
+  "00387b063d7f4dd7": "Tu navegador no permitió guardar el audio. Mantén esta página abierta hasta que llegue la transcripción.",
   "1b97c33e42a717f1": "El entorno del borrador no está disponible para limpiar la transcripción.",
   "1db011556ef33d67": "Se añadió la transcripción original.",
   "6efe47ed9a984825": "Falló la limpieza de la transcripción",
@@ -11254,6 +11270,8 @@
   "030c223510aac9d2": "Falló la transcripción",
   "7451ec36a3e4cc08": "El borrador cambió",
   "cfabc77556534791": "No se oyó voz",
+  "03c726f604087811": "Se interrumpió un dictado",
+  "78002ca272e67e34": "El audio está guardado en Ajustes → Voz. Todavía puedes transcribirlo.",
   "4088b8d2029e575b": "Falló el micrófono",
   "d6fd95d65cb98387": "Micrófono desconectado",
   "34e472ad2c868a09": "Abrir ajustes de voz",
@@ -11262,6 +11280,7 @@
   "6f2675f0185e0a7c": "Grabar de nuevo",
   "a3edb5a4f8bb2dce": "Descartar el error de entrada de voz",
   "991e292dfcee7568": ["Descartar (", ["shortcut"], ")"],
+  "e3aff5e4dc9d60be": "El audio está guardado en Ajustes → Voz.",
   "670c758e070f7814": "No se pudieron listar los micrófonos. El predeterminado del sistema sigue funcionando.",
   "fa38abe377bfcea4": "Micrófono guardado",
   "2d305326dda2e5da": "Del sistema",
@@ -13660,7 +13679,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quiere fusionar en ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "0132728080519974": [
     "No se pudo copiar el enlace de la ",
@@ -15318,7 +15347,14 @@
   "90084d8fffa782d8": "Vinculada por ti",
   "d7ed527e069220cf": "Creada desde este hilo",
   "8f6d43742110dd63": "Vinculada por el agente",
-  "a3d03da7c8b9912e": ["vinculada", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrada en la pila",
   "edd5611a96a67013": "Descartada",
   "3d6039f3e56f6448": "Esperando el estado del host",
@@ -15351,10 +15387,24 @@
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculada"], "other": [["count"], " vinculadas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " abierta"], "other": [["count"], " abiertas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
   "15a560968264b0ed": "Abrir",
@@ -16047,7 +16097,16 @@
   "e05df18a60c4310e": "Política compartida",
   "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
   "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de estado de los proveedores",
   "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
   "4105164e21ea3baf": "Monitor de energía del host",
@@ -18752,6 +18811,30 @@
   "ffd3cdd328e21c9d": "Copiar",
   "8693499e957364d1": "Obtener más túneles",
   "903d91cbbe864b52": "No hay entornos remotos guardados",
+  "690050900d2c4300": ["Reproducir la grabación del ", ["time"]],
+  "a6935f23cae93828": "Reproducir",
+  "1619096be42f953f": ["Descargar la grabación del ", ["time"]],
+  "53120bedb6aac1e1": ["Eliminar la grabación del ", ["time"]],
+  "77000ba6253a3cb8": "¿Eliminar esta grabación? Nunca se transcribió, así que se perderá lo que dijiste.",
+  "5f56ba266f62cb7d": "Eliminar",
+  "c6938eea6d912f1f": ["Grabación del ", ["time"]],
+  "7aed44369d2de3c6": "Copiar transcripción",
+  "21ed6c3ce6150147": "Grabaciones guardadas",
+  "52a379dcf9c3ddae": [
+    "El audio de los dictados se guarda en este navegador ",
+    ["settledDays"],
+    " días, o ",
+    ["failedDays"],
+    " si nunca se transcribió. Al transcribirlo se envía al destino de arriba."
+  ],
+  "a5afb7527099c646": "¿Eliminar todas las grabaciones guardadas? Las que nunca se transcribieron no se podrán recuperar.",
+  "454afcf43be70ec9": "Aún no hay grabaciones",
+  "8c0893b70f19bf8c": "Dicta algo y su audio aparecerá aquí.",
+  "557302853a6fc25b": ["Mostrar las ", ["count"]],
+  "ed5cb3f1267a744b": "Detener la transcripción",
+  "05793d91b5b92204": "Transcribir de nuevo",
+  "8f4aa289851dbc88": "Transcribir",
+  "f01e24975e99850b": "Eliminar todas",
   "b7ea7dfbb8ca647c": "Do",
   "eaa3e59bdbab5a0c": "Lu",
   "e18b319fd0e2ab91": "Ma",
@@ -21293,6 +21376,7 @@
   "81770023a27be38a": "voz habla transcripción vocabulario nombres glosario alias",
   "85ee6e84044167f7": "voz habla transcripción vocabulario diccionario compartido equipo entorno glosario",
   "a50d607b7b8b5313": "voz habla transcripción limpieza proveedor modelo posprocesamiento",
+  "335c300943c004e9": "voz dictado audio recuperar perdido fallido reintentar transcripción reproducir descargar eliminar",
   "6a8e01b8ad05ad37": "voz habla limpieza perdón olvida eso corregir error",
   "dcbb63960222cddf": "voz habla vad silero pausas ruido",
   "69b0b58c2f98cecc": "voz habla transcripción vacilación eh em limpieza",
@@ -23773,8 +23857,21 @@
   "a0a40e4f3b7652dd": ["Entradas del ", ["label"]],
   "6bfbb7478e35f0f6": "diccionario",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" a través de ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " a través de ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
   "c626556267b04869": "No se envió el dictado. Guarda de forma segura o elimina las claves del borrador original y vuelve a enviarlo.",
@@ -23798,11 +23895,21 @@
     " en la configuración de Control de versiones."
   ],
   "a21254b9f28477f8": ["Cuenta de ", ["label"], " para ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Predeterminada (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Predeterminada (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Predeterminada",
   "9074ac3bf0bf490a": [
     "Este inicio de sesión ya no está activo, así que ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " usa la cuenta predeterminada."
   ],
   "4e1b110c75783939": "Quitar anulación",

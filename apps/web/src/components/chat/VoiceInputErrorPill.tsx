@@ -29,6 +29,8 @@ export function VoiceInputErrorPill(props: {
   error: string | null;
   errorAction: "retry" | "settings" | null;
   errorCode?: VoiceInputErrorCode | undefined;
+  /** The recording was kept: the action transcribes it, and the tooltip says where it is. */
+  retriesRecording?: boolean | undefined;
   disabled?: boolean;
   cancelShortcutLabel?: string | null;
   size?: "default" | "compact" | undefined;
@@ -44,7 +46,7 @@ export function VoiceInputErrorPill(props: {
   const errorLabel = props.errorCode ? VOICE_ERROR_LABELS[props.errorCode] : undefined;
   const action = openSettings
     ? { label: gt`Open voice settings`, text: gt`Settings` }
-    : props.errorCode === "transcription-failed"
+    : props.retriesRecording
       ? {
           label: gt`Retry transcription`,
           text: gt({ context: "verb, retries transcription" })`Retry`,
@@ -81,7 +83,16 @@ export function VoiceInputErrorPill(props: {
             className="flex min-w-0 items-center gap-1.5 rounded-sm text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           />
         }
-        label={message}
+        label={
+          props.retriesRecording ? (
+            <>
+              <div>{message}</div>
+              <div>{gt`The audio is saved in Settings → Voice.`}</div>
+            </>
+          ) : (
+            message
+          )
+        }
       >
         <CircleAlertIcon aria-hidden className="size-3.5 shrink-0" />
         <span className="truncate">{errorLabel ? m(errorLabel) : gt`Voice input failed`}</span>

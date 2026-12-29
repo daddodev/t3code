@@ -760,6 +760,14 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("speech voice transcript cleanup provider model post-processing")],
   },
   {
+    id: "saved-recordings",
+    title: msg("Saved recordings"),
+    to: "/settings/voice",
+    searchTerms: [
+      msg("voice dictation audio recover lost failed retry transcription play download delete"),
+    ],
+  },
+  {
     id: "speech-correction-word",
     title: msg("Correction cue"),
     to: "/settings/voice",

@@ -4,11 +4,12 @@ import {
   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
   EnvironmentId,
   type EnvironmentSpeechStatus,
+  type SpeechStreamEvent,
 } from "@t3tools/contracts";
-import { decodeSpeechPcmRequest } from "@t3tools/shared/speech";
+import { decodeSpeechPcmRequest, encodeSpeechPcm16 } from "@t3tools/shared/speech";
 import { expect, it, vi } from "vite-plus/test";
 
-import { stubGlobal } from "../../test/render";
+import { fakeTimers, stubGlobal } from "../../test/render";
 import { createBrowserPcmCapture } from "./browserPcmCapture";
 import { createBrowserVoiceInputPlatform } from "./browserVoiceInput";
 
@@ -23,6 +24,8 @@ vi.mock("../connection/runtime", async () => {
     ),
   };
 });
+
+const realFetch = globalThis.fetch;
 
 function capture() {
   let receive: ((event: { data: Float32Array | "stopped" }) => void) | undefined;
@@ -141,7 +144,6 @@ it("retains all PCM until stop, retries batch audio, and captures preferences be
   const commitDraft = vi.fn();
   const controller = new VoiceInputController({
     recorder: platform.recorder,
-    retryFailedRecording: true,
     getTranscriber: () => platform.transcriber,
     requestPermission: async () => ({ granted: true, canAskAgain: true }),
     configureRecording: async () => {},
@@ -181,13 +183,11 @@ it("retains all PCM until stop, retries batch audio, and captures preferences be
   );
   expect(requests).toHaveLength(2);
   for (const request of requests) {
-    expect([...new Float32Array(request.pcm.slice().buffer)]).toEqual([
-      Math.fround(0.1),
-      Math.fround(0.2),
-      Math.fround(0.3),
-    ]);
-    expect(request.options.speechLanguage).toBe("fr");
+    const samples = [...new Float32Array(request.pcm.slice().buffer)];
+    expect(samples.map((sample) => Number(sample.toFixed(3)))).toEqual([0.1, 0.2, 0.3]);
   }
+  // A retry follows the settings of the moment, so changing the language can rescue it.
+  expect(requests.map((request) => request.options.speechLanguage)).toEqual(["fr", "en"]);
   expect(platform.recorder.uri).toBeNull();
   expect(microphone.stopTrack).toHaveBeenCalledOnce();
   expect(onError).not.toHaveBeenCalled();
@@ -231,12 +231,116 @@ it("streams the opening audio in order when the destination becomes ready during
   microphone.feed(opening);
   expect(feed).not.toHaveBeenCalled();
   ready.resolve();
-  await vi.waitFor(() => expect(feed).toHaveBeenCalledExactlyOnceWith(opening));
+  const pcm16 = (pcm: Float32Array) => ({ s16le: encodeSpeechPcm16(pcm) });
+  await vi.waitFor(() => expect(feed).toHaveBeenCalledExactlyOnceWith(pcm16(opening)));
   microphone.feed(continuing);
   await platform.recorder.stop();
-  expect(feed.mock.calls).toEqual([[opening], [continuing]]);
-  expect(platform.recorder.uri).toBeNull();
+  expect(feed.mock.calls).toEqual([[pcm16(opening)], [pcm16(continuing)]]);
   await expect(transcription.streaming?.finish({ signal: abort.signal })).resolves.toBe("hello");
+});
+
+const PCM16_BYTES_PER_SECOND = 32_000;
+
+it.each([
+  { failure: "the socket closes in minute 20" },
+  { failure: "the engine never answers Stop" },
+])("transcribes all of a 25-minute recording when $failure", async ({ failure }) => {
+  using microphone = capture();
+  const sockets: EventTarget[] = [];
+  let stopAsked = false;
+  using _socket = stubGlobal(
+    "WebSocket",
+    class extends EventTarget {
+      readonly breaks = sockets.push(this) === 1;
+      bytes = 0;
+      revision = 0;
+      constructor() {
+        super();
+        queueMicrotask(() => this.dispatchEvent(new Event("open")));
+      }
+      send(data: string | Uint8Array) {
+        if (typeof data !== "string") {
+          this.bytes += data.byteLength;
+          if (
+            this.breaks &&
+            failure.startsWith("the socket") &&
+            this.bytes > 20 * 60 * PCM16_BYTES_PER_SECOND
+          )
+            return this.close();
+          return this.reply({ type: "update", revision: ++this.revision, text: null });
+        }
+        if (JSON.parse(data).type === "start") return this.reply({ type: "ready" });
+        stopAsked = true;
+        if (!this.breaks)
+          this.reply({
+            type: "finished",
+            text: `${this.bytes / PCM16_BYTES_PER_SECOND} seconds`,
+          });
+      }
+      close() {
+        this.dispatchEvent(new Event("close"));
+      }
+      private reply(event: SpeechStreamEvent) {
+        const message = new MessageEvent("message", { data: JSON.stringify(event) });
+        queueMicrotask(() => this.dispatchEvent(message));
+      }
+    },
+  );
+  using _network = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const { url } = new Request(input, init);
+    if (url.endsWith("/api/voice/status"))
+      return Response.json({
+        ...status,
+        supportsStreaming: false,
+        supportsStreamPcm16: true,
+      });
+    if (url.includes("/api/auth/websocket-ticket/"))
+      return Response.json({ ticket: "stream-ticket", expiresAt: "2030-01-01T00:00:00.000Z" });
+    return realFetch(input, init);
+  });
+  const platform = createBrowserVoiceInputPlatform({
+    prepared,
+    hasAudioConsent: () => true,
+    getStreamingEnabled: () => true,
+    getTranscriptionOptions: () => DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+    getMicrophoneId: () => "",
+    onLevel() {},
+    onText() {},
+    onError() {},
+  });
+  const commitDraft = vi.fn();
+  const controller = new VoiceInputController({
+    recorder: platform.recorder,
+    getTranscriber: () => platform.transcriber,
+    requestPermission: async () => ({ granted: true, canAskAgain: true }),
+    configureRecording: async () => {},
+    releaseRecording: async () => platform.cancelRecording(),
+    deleteRecording: platform.deleteRecording,
+    onRecordingOutcome: (_uri, outcome) => platform.settleRecording(outcome),
+    readDraft: () => ({ ownerKey: "draft", text: "", selection: { start: 0, end: 0 } }),
+    commitDraft,
+    onStateChange() {},
+  });
+  using _controller = { [Symbol.dispose]: () => controller.dispose() };
+  await controller.start();
+  await vi.waitFor(() => expect(sockets).toHaveLength(1));
+  let stopped: Promise<void>;
+  {
+    using _clock = fakeTimers();
+    for (let minute = 0; minute < 25; minute++) {
+      microphone.feed(new Float32Array(60 * 16_000).fill(0.1));
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    expect(controller.currentState.phase).toBe("recording");
+    stopped = controller.stop();
+    if (failure.startsWith("the engine")) {
+      await vi.waitFor(() => expect(stopAsked).toBe(true));
+      // How long the client waits for a silent engine.
+      await vi.advanceTimersByTimeAsync(120_000);
+    }
+  }
+  await stopped;
+  expect(commitDraft.mock.calls[0]?.[0]).toBe("1500 seconds");
 });
 
 it.each([

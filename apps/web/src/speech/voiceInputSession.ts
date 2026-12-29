@@ -27,6 +27,8 @@ import * as Schema from "effect/Schema";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { toastManager } from "../components/ui/toast";
+import { getClientSettings } from "../hooks/useSettings";
+import { readPreparedConnection } from "../state/session";
 import { chooseRecordingMicrophone } from "./browserMicrophones";
 import {
   createAppleSpeechVoiceInputPlatform,
@@ -95,7 +97,7 @@ export type VoiceInputSessionActivity = {
   readonly preview: SpeechStreamText | null;
 };
 
-type SessionKey = {
+export type SessionKey = {
   /** Apple Speech and attachment-only sessions don't need an environment. */
   readonly prepared: PreparedConnection | null;
   readonly grantId: string | null;
@@ -118,6 +120,63 @@ function cleanupContext({ text, selection }: DraftInput): DraftInput {
     text: before + selected + text.slice(end, end + limit),
     selection: { start: before.length, end: before.length + selected.length },
   };
+}
+
+function transcriptionOptions(
+  settings: ClientSettings,
+  speechCustomWords: SpeechCustomWords,
+  speechHints: ReadonlyArray<string>,
+  cue: string,
+): SpeechTranscriptionOptions {
+  return {
+    speechLanguage: settings.speechLanguage,
+    speechTranslateToEnglish: settings.speechTranslateToEnglish,
+    speechCustomWords,
+    ...(speechHints.length > 0 ? { speechHints } : {}),
+    speechRemoveFillerWords: settings.speechRemoveFillerWords,
+    ...(cue.trim() ? { speechCorrectionWord: cue } : {}),
+    speechSilenceFiltering: settings.speechSilenceFiltering,
+  };
+}
+
+/** Transcribes saved audio with the destination and settings in effect now, without a draft. */
+export async function transcribeSavedAudio(
+  key: SessionKey,
+  pcm16: Uint8Array<ArrayBuffer>,
+  signal: AbortSignal,
+): Promise<string> {
+  const input = {
+    hasAudioConsent: key.grantId ? bindAudioGrant(key.grantId) : () => false,
+    getStreamingEnabled: () => false,
+    getTranscriptionOptions: () => {
+      const settings = getClientSettings();
+      const { speechCustomWords, speechHints } = resolveSpeechVocabulary({
+        personal: settings.speechCustomWords,
+        project: [],
+        hints: [],
+      });
+      return transcriptionOptions(settings, speechCustomWords, speechHints, "");
+    },
+    getMicrophoneId: () => "",
+    onLevel: () => {},
+    onText: () => {},
+    onError: () => {},
+  };
+  const { transcriber } = key.prepared
+    ? createBrowserVoiceInputPlatform({
+        ...input,
+        prepared: key.prepared,
+        cloudProvider: key.cloudProvider,
+        cloudModel: key.cloudModel,
+      })
+    : createAppleSpeechVoiceInputPlatform(input);
+  const uri = URL.createObjectURL(new Blob([pcm16]));
+  try {
+    const prepared = await transcriber.prepare({ signal, recorded: true });
+    return await prepared.transcribe(uri, { signal });
+  } finally {
+    URL.revokeObjectURL(uri);
+  }
 }
 
 /**
@@ -147,11 +206,13 @@ export class VoiceInputSession {
   private readonly activityListeners = new Set<() => void>();
   private readonly levelListeners = new Set<() => void>();
   private disposed = false;
+  readonly hasAudioConsent: () => boolean;
   private onSpeechStatus: ((status: EnvironmentSpeechStatus) => void) | undefined;
 
   constructor(key: SessionKey) {
     this.key = key;
     const hasAudioConsent = key.grantId ? bindAudioGrant(key.grantId) : () => false;
+    this.hasAudioConsent = hasAudioConsent;
     let recordingPreferences:
       | {
           readonly cleanup: SpeechPostProcessingOptions | null;
@@ -189,15 +250,7 @@ export class VoiceInputSession {
               }
             : null,
         };
-        return {
-          speechLanguage: settings.speechLanguage,
-          speechTranslateToEnglish: settings.speechTranslateToEnglish,
-          speechCustomWords,
-          ...(speechHints.length > 0 ? { speechHints } : {}),
-          speechRemoveFillerWords: settings.speechRemoveFillerWords,
-          ...(cue.trim() ? { speechCorrectionWord: cue } : {}),
-          speechSilenceFiltering: settings.speechSilenceFiltering,
-        };
+        return transcriptionOptions(settings, speechCustomWords, speechHints, cue);
       },
       getMicrophoneId: chooseRecordingMicrophone,
       onLevel: (level: number) => {
@@ -209,11 +262,24 @@ export class VoiceInputSession {
       onError: (failure: VoiceInputFailure) => {
         if (!this.disposed) void this.controller.interruptRecording(failure);
       },
+      onUnsaved: async () => {
+        const m = await getMessages();
+        toastManager.add({
+          type: "warning",
+          title: m(msg("This recording isn’t being saved")),
+          description: m(
+            msg(
+              "Your browser refused to store its audio. Keep this page open until the transcript arrives.",
+            ),
+          ),
+        });
+      },
     };
     const platform = key.prepared
       ? createBrowserVoiceInputPlatform({
           ...platformInput,
           prepared: key.prepared,
+          getCurrentConnection: () => readPreparedConnection(key.prepared!.environmentId),
           cloudProvider: key.cloudProvider,
           cloudModel: key.cloudModel,
           onText: (preview) => {
@@ -249,7 +315,6 @@ export class VoiceInputSession {
       ).then((result) => result.text);
     };
     this.controller = new VoiceInputController({
-      retryFailedRecording: true,
       recorder: platform.recorder,
       canStart: () => !this.target?.attachRecording || readRawAudioChoice() === true,
       getRecordingHandler: () => {
@@ -271,6 +336,8 @@ export class VoiceInputSession {
       configureRecording: async () => undefined,
       releaseRecording: async () => platform.cancelRecording(),
       deleteRecording: platform.deleteRecording,
+      // Not awaited: a slow disk must not hold the microphone's session.
+      onRecordingOutcome: (_uri, outcome) => void platform.settleRecording(outcome),
       postProcess,
       onPostProcessingError: async (error) => {
         const m = await getMessages();
@@ -312,9 +379,7 @@ export class VoiceInputSession {
           recordingStartedAt,
           sendPending: voiceInputBlocksSubmission(state) && this.pendingSubmission !== null,
         });
-        if (this.target?.attachRecording) {
-          for (const listener of registryListeners) listener();
-        }
+        for (const listener of registryListeners) listener();
         if (state.phase !== "recording" && state.phase !== "transcribing")
           this.publishActivity(SILENT_ACTIVITY);
         if (state.phase === "error") {
@@ -514,11 +579,19 @@ function subscribeRegistry(listener: () => void): () => void {
   return () => registryListeners.delete(listener);
 }
 
-// A raw recording and its error belong to the draft until it finishes or is dismissed.
+// A recording and its error belong to the draft until it finishes or is dismissed. A dictation
+// outlives a dropped connection this way, but not a change of where its audio may go.
 function activeRecording() {
   for (const session of sessions.keys()) {
-    if (session.getSnapshot().target?.attachRecording && session.state.phase !== "idle")
+    const { state } = session;
+    if (session.getSnapshot().target?.attachRecording) {
+      if (state.phase !== "idle") return session;
+    } else if (
+      (voiceInputBlocksSubmission(state) || state.retriesRecording) &&
+      session.hasAudioConsent()
+    ) {
       return session;
+    }
   }
   return null;
 }

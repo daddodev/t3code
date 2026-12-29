@@ -7,6 +7,11 @@ export type VoiceTranscriptionOptions = {
   readonly signal: AbortSignal;
 };
 
+export type VoicePreparationOptions = VoiceTranscriptionOptions & {
+  /** The audio already exists, so nothing will be captured or streamed. */
+  readonly recorded?: boolean;
+};
+
 export type VoiceStreamingSession = {
   readonly finish: (options: VoiceTranscriptionOptions) => Promise<string>;
 };
@@ -16,16 +21,17 @@ export type PreparedVoiceTranscription = {
   /**
    * Runs alongside capture once recording starts. Resolves with the transcript when it
    * transcribed live, or null when `transcribe` still runs after the recording stops.
-   * A rejection stops the recording.
+   * A `transcription-failed` rejection leaves the recording running for `transcribe` to read
+   * afterwards; any other rejection means this destination cannot transcribe, and stops it.
    */
   readonly start?: (uri: string, options: VoiceTranscriptionOptions) => Promise<string | null>;
   readonly transcribe: (uri: string, options: VoiceTranscriptionOptions) => Promise<string>;
-  /** Present when audio streams during capture; `finish` then replaces `transcribe`. */
+  /** Present when audio streams during capture; `transcribe` then runs only if `finish` fails. */
   readonly streaming?: VoiceStreamingSession | undefined;
 };
 
 export type VoiceTranscriber = {
-  readonly prepare: (options: VoiceTranscriptionOptions) => Promise<PreparedVoiceTranscription>;
+  readonly prepare: (options: VoicePreparationOptions) => Promise<PreparedVoiceTranscription>;
 };
 
 const VoiceTranscriptionErrorCode = Schema.Literals([

@@ -9,7 +9,7 @@ import {
   type SpeechTranscriptionOptions,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { encodeSpeechPcm16 } from "@t3tools/shared/speech";
+import { encodeSpeechPcm16, speechPcm16ToFloat32 } from "@t3tools/shared/speech";
 
 const decodeEvent = Schema.decodeUnknownSync(Schema.fromJsonString(SpeechStreamEvent));
 
@@ -172,12 +172,16 @@ export function openSpeechStream(input: {
   armTimeout();
   if (input.signal.aborted) abort();
   return {
-    feed: (pcm: Float32Array) => {
+    feed: (pcm: Float32Array | { readonly s16le: Uint8Array }) => {
       if (closed || finishing) return;
       const bytes =
-        input.audioEncoding === "pcm16"
-          ? encodeSpeechPcm16(pcm)
-          : new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength).slice();
+        "s16le" in pcm
+          ? input.audioEncoding === "pcm16"
+            ? pcm.s16le
+            : speechPcm16ToFloat32(pcm.s16le)
+          : input.audioEncoding === "pcm16"
+            ? encodeSpeechPcm16(pcm)
+            : new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength).slice();
       if (bytes.byteLength > 0) {
         pending.push(bytes);
         pendingBytes += bytes.byteLength;

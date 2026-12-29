@@ -281,9 +281,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
   );
   const state = owns ? snapshot.state : IDLE_VOICE_STATE;
   const retryingDictation =
-    state.phase === "error" &&
-    state.errorCode === "transcription-failed" &&
-    !snapshot.target?.attachRecording;
+    state.phase === "error" && state.retriesRecording === true && !snapshot.target?.attachRecording;
   const rawAudio = voiceInputBlocksSubmission(state)
     ? Boolean(snapshot.target?.attachRecording)
     : !retryingDictation && rawAudioChoice === true && input.acceptsAudio === true;
@@ -429,7 +427,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
       attachRecording: rawAudio
         ? async (uri, { signal }) => {
             const response = await fetch(uri, { signal });
-            const samples = new Float32Array(await response.arrayBuffer());
+            const s16le = new Uint8Array(await response.arrayBuffer());
             signal.throwIfAborted();
             const current = latestRef.current.input;
             if (!live() || current.disabled || !current.attachAudio) {
@@ -438,7 +436,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
                 ...translatableMessage(msg("This draft is no longer available.")),
               });
             }
-            await current.attachAudio(encodeSpeechWav(samples));
+            await current.attachAudio(encodeSpeechWav({ s16le }));
           }
         : null,
       label: latestRef.current.input.label ?? null,

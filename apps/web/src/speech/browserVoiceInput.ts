@@ -1,7 +1,7 @@
 import {
   cloudSpeechLanguages,
   effectiveSpeechLanguage,
-  encodeSpeechPcm16,
+  speechPcm16ToFloat32,
 } from "@t3tools/shared/speech";
 import {
   requireCloudSpeechKey,
@@ -10,7 +10,7 @@ import {
   getEnvironmentSpeechStreamUrl,
   openSpeechStream,
   throwIfVoiceTranscriptionAborted,
-  transcribeEnvironmentPcm,
+  transcribeEnvironmentRecording,
   type VoiceInputFailure,
   VoiceTranscriptionError,
   type VoiceTranscriptionOptions,
@@ -28,12 +28,14 @@ import { readAppleSpeechLocales, resolveAppleSpeechLocale } from "./appleSpeech"
 import { createBrowserPcmCapture } from "./browserPcmCapture";
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
 import { msg } from "gt-react";
-import { messageFromError, translatableMessage } from "@t3tools/client-runtime/errors";
+import { translatableMessage } from "@t3tools/client-runtime/errors";
 
 const isVoiceTranscriptionError = Schema.is(VoiceTranscriptionError);
 
 export function createBrowserVoiceInputPlatform(input: {
   readonly prepared: PreparedConnection;
+  /** The destination's connection now, for audio transcribed after the one it recorded with. */
+  readonly getCurrentConnection?: () => PreparedConnection | null;
   readonly cloudProvider?: CloudSpeechProvider | undefined;
   /** The exact OpenRouter model the grant names; required with that provider. */
   readonly cloudModel?: CloudSpeechModelId | undefined;
@@ -47,9 +49,16 @@ export function createBrowserVoiceInputPlatform(input: {
   readonly onLevel: (level: number) => void;
   readonly onText: (text: SpeechStreamText) => void;
   readonly onError: (failure: VoiceInputFailure) => void;
+  readonly onUnsaved?: (error: unknown) => void;
 }) {
   return createBrowserPcmCapture(input, async (options, canStream, recording) => {
     const onStatus = input.getStatusListener?.();
+    const connection = (options.recorded ? input.getCurrentConnection?.() : null) ?? input.prepared;
+    if (options.recorded && !input.hasAudioConsent())
+      throw new VoiceTranscriptionError({
+        code: "cancelled",
+        ...translatableMessage(msg("Voice consent was revoked.")),
+      });
     const recordingOptions = input.getTranscriptionOptions();
     const streamingEnabled = input.getStreamingEnabled();
     const transcribeRecording = async (
@@ -58,23 +67,19 @@ export function createBrowserVoiceInputPlatform(input: {
     ) => {
       try {
         const response = await fetch(uri, { signal: transcriptionSignal });
-        const recording = await response.arrayBuffer();
-        // PCM16 halves the upload; older environments only take the recorder's Float32.
-        const pcm = input.prepared.descriptor?.capabilities.voicePcm16
-          ? { s16le: encodeSpeechPcm16(new Float32Array(recording)) }
-          : new Uint8Array(recording);
+        const pcm = { s16le: new Uint8Array(await response.arrayBuffer()) };
         const result = await runEnvironmentSpeech(
           input.cloudProvider
             ? transcribeCloudPcm(
-                input.prepared,
+                connection,
                 input.cloudProvider,
                 pcm,
                 recordingOptions,
                 input.hasAudioConsent,
                 input.cloudModel,
               )
-            : transcribeEnvironmentPcm(
-                input.prepared,
+            : transcribeEnvironmentRecording(
+                connection,
                 pcm,
                 recordingOptions,
                 input.hasAudioConsent,
@@ -101,17 +106,14 @@ export function createBrowserVoiceInputPlatform(input: {
           code: "unavailable",
           ...translatableMessage(msg("Choose an OpenRouter model in Settings → Voice.")),
         });
-      await runEnvironmentSpeech(
-        requireCloudSpeechKey(input.prepared, input.cloudProvider),
-        options,
-      );
+      await runEnvironmentSpeech(requireCloudSpeechKey(connection, input.cloudProvider), options);
       throwIfVoiceTranscriptionAborted(options.signal);
       return {
         locale: effectiveSpeechLanguage(cloudSpeechLanguages, recordingOptions.speechLanguage),
         transcribe: transcribeRecording,
       };
     }
-    const status = await runEnvironmentSpeech(getEnvironmentSpeechStatus(input.prepared), options);
+    const status = await runEnvironmentSpeech(getEnvironmentSpeechStatus(connection), options);
     throwIfVoiceTranscriptionAborted(options.signal);
     onStatus?.(status);
     throwIfVoiceTranscriptionAborted(options.signal);
@@ -145,7 +147,7 @@ export function createBrowserVoiceInputPlatform(input: {
     // browser's microphone prompt can stay open longer than that.
     await recording;
     if (!canStream()) return batch;
-    const url = await runEnvironmentSpeech(getEnvironmentSpeechStreamUrl(input.prepared), options);
+    const url = await runEnvironmentSpeech(getEnvironmentSpeechStreamUrl(connection), options);
     if (!canStream()) return batch;
     return {
       locale: nativeStreaming ? language : batchLocale,
@@ -158,7 +160,8 @@ export function createBrowserVoiceInputPlatform(input: {
         partialText: input.getPartialText?.() ?? true,
         signal: options.signal,
         onText: input.onText,
-        onError: (error) => input.onError(messageFromError(error)),
+        // The recording goes on: `finish` reports the failure, and the kept audio replaces it.
+        onError: () => {},
       }),
     };
   });
@@ -183,6 +186,7 @@ export function createAppleSpeechVoiceInputPlatform(input: {
   readonly getMicrophoneId: () => string | Promise<string>;
   readonly onLevel: (level: number) => void;
   readonly onError: (failure: VoiceInputFailure) => void;
+  readonly onUnsaved?: (error: unknown) => void;
 }) {
   return createBrowserPcmCapture(input, async ({ signal }) => {
     const appleSpeech = window.desktopBridge?.appleSpeech;
@@ -215,7 +219,7 @@ export function createAppleSpeechVoiceInputPlatform(input: {
       locale,
       transcribe: async (uri, { signal: transcriptionSignal }) => {
         const response = await fetch(uri, { signal: transcriptionSignal });
-        const pcm = new Uint8Array(await response.arrayBuffer());
+        const pcm = speechPcm16ToFloat32(new Uint8Array(await response.arrayBuffer()));
         throwIfVoiceTranscriptionAborted(transcriptionSignal);
         if (!input.hasAudioConsent())
           throw new VoiceTranscriptionError({

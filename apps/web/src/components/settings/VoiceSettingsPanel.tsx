@@ -1,5 +1,6 @@
 import { speechLanguageLabel } from "@t3tools/client-runtime/speech-model-search";
 import { ReadAloudSettingsSection } from "./ReadAloudSettingsSection";
+import { SavedRecordingsSection } from "./SavedRecordingsSection";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 
 import {
@@ -2104,6 +2105,7 @@ export function VoiceSettingsPanel() {
           ) : null}
         </AdvancedSettings>
       </SettingsSection>
+      <SavedRecordingsSection />
       <ReadAloudSettingsSection />
     </SettingsPageContainer>
   );

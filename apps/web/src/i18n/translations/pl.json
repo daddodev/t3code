@@ -4634,8 +4634,13 @@
   "1772cf06f647b1bf": "Nagrywanie głosowe zostało przerwane.",
   "5b8c82da953a2290": "Wprowadzanie głosowe zatrzymało się, gdy aplikacja przeszła w tło.",
   "1d14864a4e15c953": "Nie udało się zakończyć nagrywania głosowego.",
-  "30ddc1e7b6b674a5": "Wersja robocza zmieniła się podczas działania wprowadzania głosowego. Transkrypt nie został dodany.",
+  "8a21eb10aad382e9": "Wersja robocza zmieniła się podczas wprowadzania głosowego. Transkrypcja jest w Ustawienia → Głos → Zapisane nagrania.",
   "b41988d3bac56d0c": "Nie wykryto mowy.",
+  "71c5c59d780cc21a": "Transkrypcja głosowa nie powiodła się.",
+  "127b5da8bca6b574": "Trwa nagrywanie",
+  "2ab77082c082127f": "Bez transkrypcji",
+  "95f058cd19a7f049": "Z transkrypcją",
+  "32d36ada11ede75b": "Dołączone do wiadomości",
   "7f312331e19e4fea": "Transkrypcja na żywo przestała odpowiadać.",
   "2dbbedc82a1e6f3b": "Transkrypcja głosowa została anulowana.",
   "3fe7f357b504912f": "Zgoda na wprowadzanie głosowe została cofnięta.",
@@ -9327,7 +9332,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }
+            {
+              "cr": "change requesty",
+              "mr": "merge requesty",
+              "other": "pull requesty"
+            }
           ]
         ],
         "many": [
@@ -9336,7 +9345,11 @@
           [
             "term",
             "select",
-            { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }
+            {
+              "cr": "change requestów",
+              "mr": "merge requestów",
+              "other": "pull requestów"
+            }
           ]
         ],
         "one": [
@@ -9345,7 +9358,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -9354,7 +9371,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesta", "mr": "merge requesta", "other": "pull requesta" }
+            {
+              "cr": "change requesta",
+              "mr": "merge requesta",
+              "other": "pull requesta"
+            }
           ]
         ]
       }
@@ -10200,7 +10221,10 @@
   "e6a7b5c15491a5bc": "Model nie jest gotowy. Spróbuj go pobrać ponownie.",
   "0237efa9069e2814": "Nie udało się pobrać modelu. Sprawdź połączenie tego środowiska i spróbuj ponownie.",
   "1b2183fa95a0b204": [["provider"], " przez ", ["environment"]],
+  "acda6b9c30387cd7": "Otwórz nagrania",
   "f9aca37d9d1c0ab4": "Wprowadzanie głosowe nie ma szkicu, do którego można nagrywać.",
+  "cd85878c946b1f14": "To nagranie nie jest zapisywane",
+  "00387b063d7f4dd7": "Przeglądarka odmówiła zapisania dźwięku. Nie zamykaj tej strony, dopóki nie pojawi się transkrypcja.",
   "1b97c33e42a717f1": "Środowisko szkicu jest niedostępne do czyszczenia transkrypcji.",
   "1db011556ef33d67": "Oryginalna transkrypcja została dodana.",
   "6efe47ed9a984825": "Czyszczenie transkrypcji nie powiodło się",
@@ -12280,6 +12304,8 @@
   "030c223510aac9d2": "Transkrypcja nie powiodła się",
   "7451ec36a3e4cc08": "Wersja robocza zmieniona",
   "cfabc77556534791": "Nie wykryto mowy",
+  "03c726f604087811": "Dyktowanie zostało przerwane",
+  "78002ca272e67e34": "Dźwięk jest zapisany w Ustawienia → Głos. Nadal możesz go transkrybować.",
   "4088b8d2029e575b": "Awaria mikrofonu",
   "d6fd95d65cb98387": "Mikrofon rozłączony",
   "34e472ad2c868a09": "Otwórz ustawienia głosu",
@@ -12288,6 +12314,7 @@
   "6f2675f0185e0a7c": "Nagraj ponownie",
   "a3edb5a4f8bb2dce": "Zamknij błąd wprowadzania głosowego",
   "991e292dfcee7568": ["Zamknij (", ["shortcut"], ")"],
+  "e3aff5e4dc9d60be": "Dźwięk jest zapisany w Ustawienia → Głos.",
   "670c758e070f7814": "Nie udało się wyświetlić listy mikrofonów. Domyślny systemowy nadal działa.",
   "fa38abe377bfcea4": "Zapisany mikrofon",
   "2d305326dda2e5da": "Domyślny systemowy",
@@ -14806,7 +14833,17 @@
   "ec4bf0bce12d6b9c": "Podlinkowywanie...",
   "3e42814d5a07cf27": "Podlinkuj",
   "2fa87a620c5db1e0": "Podlinkuj pull requesta",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " chce scalić do ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce scalić do ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu opiekuna",
   "0132728080519974": [
     "Nie udało się skopiować linku do ",
@@ -16660,7 +16697,14 @@
   "90084d8fffa782d8": "Powiązane przez Ciebie",
   "d7ed527e069220cf": "Utworzone z tego wątku",
   "8f6d43742110dd63": "Powiązane przez agenta",
-  "a3d03da7c8b9912e": ["powiązano", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "powiązano",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Znalezione w stacku",
   "edd5611a96a67013": "Odrzucone",
   "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
@@ -17439,7 +17483,12 @@
     [
       "count",
       "plural",
-      { "few": "sekundy", "many": "sekund", "one": "sekunda", "other": "sekundy" }
+      {
+        "few": "sekundy",
+        "many": "sekund",
+        "one": "sekunda",
+        "other": "sekundy"
+      }
     ]
   ],
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
@@ -20232,6 +20281,30 @@
   "ffd3cdd328e21c9d": "Kopiuj",
   "8693499e957364d1": "Uzyskaj więcej tuneli",
   "903d91cbbe864b52": "Brak zapisanych zdalnych środowisk",
+  "690050900d2c4300": ["Odtwórz nagranie z ", ["time"]],
+  "a6935f23cae93828": "Odtwórz",
+  "1619096be42f953f": ["Pobierz nagranie z ", ["time"]],
+  "53120bedb6aac1e1": ["Usuń nagranie z ", ["time"]],
+  "77000ba6253a3cb8": "Usunąć to nagranie? Nie ma transkrypcji, więc wypowiedź przepadnie.",
+  "5f56ba266f62cb7d": "Usuń",
+  "c6938eea6d912f1f": ["Nagranie z ", ["time"]],
+  "7aed44369d2de3c6": "Kopiuj transkrypcję",
+  "21ed6c3ce6150147": "Zapisane nagrania",
+  "52a379dcf9c3ddae": [
+    "Dźwięk dyktowania pozostaje w tej przeglądarce przez ",
+    ["settledDays"],
+    " dni, a bez transkrypcji przez ",
+    ["failedDays"],
+    " dni. Transkrypcja wysyła go do miejsca wybranego powyżej."
+  ],
+  "a5afb7527099c646": "Usunąć wszystkie zapisane nagrania? Tych bez transkrypcji nie da się odzyskać.",
+  "454afcf43be70ec9": "Brak nagrań",
+  "8c0893b70f19bf8c": "Podyktuj coś, a dźwięk pojawi się tutaj.",
+  "557302853a6fc25b": ["Pokaż wszystkie (", ["count"], ")"],
+  "ed5cb3f1267a744b": "Zatrzymaj transkrypcję",
+  "05793d91b5b92204": "Transkrybuj ponownie",
+  "8f4aa289851dbc88": "Transkrybuj",
+  "f01e24975e99850b": "Usuń wszystkie",
   "b7ea7dfbb8ca647c": "Nd",
   "eaa3e59bdbab5a0c": "Pn",
   "e18b319fd0e2ab91": "Wt",
@@ -22858,6 +22931,7 @@
   "81770023a27be38a": "mowa głos transkrypcja słownik nazwy glosariusz alias",
   "85ee6e84044167f7": "mowa głos transkrypcja słownik współdzielony słownik zespół środowisko glosariusz",
   "a50d607b7b8b5313": "mowa głos transkrypt czyszczenie dostawca model przetwarzanie końcowe",
+  "335c300943c004e9": "głos dyktowanie dźwięk odzyskaj utracone nieudane ponów transkrypcja odtwórz pobierz usuń",
   "6a8e01b8ad05ad37": "mowa głos czyszczenie przepraszam odwołaj to popraw błąd",
   "dcbb63960222cddf": "głos mowa vad silero pauzy szum",
   "69b0b58c2f98cecc": "głos mowa transkrypcja wahanie yyy eee czyszczenie",
@@ -25486,8 +25560,21 @@
   "a0a40e4f3b7652dd": [["label"], ": wpisy"],
   "6bfbb7478e35f0f6": "słownik",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" przez ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " przez ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
   "c626556267b04869": "Nie wysłano podyktowanej wiadomości. Zabezpiecz lub usuń klucze w pierwotnej wersji roboczej i wyślij ponownie.",
@@ -25511,11 +25598,21 @@
     " w ustawieniach Kontroli wersji."
   ],
   "a21254b9f28477f8": ["Konto ", ["label"], " dla ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Domyślne (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Domyślne (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Domyślne",
   "9074ac3bf0bf490a": [
     "Ten login nie jest już zalogowany, więc ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " używa konta domyślnego."
   ],
   "4e1b110c75783939": "Usuń nadpisanie",

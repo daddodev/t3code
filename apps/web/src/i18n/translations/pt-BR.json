@@ -3950,8 +3950,13 @@
   "1772cf06f647b1bf": "A gravação de voz foi interrompida.",
   "5b8c82da953a2290": "A entrada de voz parou quando o app foi para segundo plano.",
   "1d14864a4e15c953": "Não foi possível concluir a gravação de voz.",
-  "30ddc1e7b6b674a5": "O rascunho mudou durante a entrada de voz. A transcrição não foi adicionada.",
+  "8a21eb10aad382e9": "O rascunho mudou durante a entrada de voz. A transcrição está em Configurações → Voz → Gravações salvas.",
   "b41988d3bac56d0c": "Nenhuma fala detectada.",
+  "71c5c59d780cc21a": "Falha na transcrição de voz.",
+  "127b5da8bca6b574": "Gravando agora",
+  "2ab77082c082127f": "Não transcrita",
+  "95f058cd19a7f049": "Transcrita",
+  "32d36ada11ede75b": "Anexada a uma mensagem",
   "7f312331e19e4fea": "A transcrição ao vivo parou de responder.",
   "2dbbedc82a1e6f3b": "A transcrição de voz foi cancelada.",
   "3fe7f357b504912f": "O consentimento de voz foi revogado.",
@@ -8461,7 +8466,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitação de alteração", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitação de alteração",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8470,7 +8479,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitações de alteração", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitações de alteração",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9264,7 +9277,10 @@
   "e6a7b5c15491a5bc": "O modelo não está pronto. Tente baixá-lo novamente.",
   "0237efa9069e2814": "Não foi possível baixar o modelo. Verifique a conexão deste ambiente e tente novamente.",
   "1b2183fa95a0b204": [["provider"], " via ", ["environment"]],
+  "acda6b9c30387cd7": "Abrir gravações",
   "f9aca37d9d1c0ab4": "A entrada de voz não tem um rascunho onde gravar.",
+  "cd85878c946b1f14": "Esta gravação não está sendo salva",
+  "00387b063d7f4dd7": "Seu navegador não permitiu armazenar o áudio. Mantenha esta página aberta até a transcrição chegar.",
   "1b97c33e42a717f1": "O ambiente do rascunho não está disponível para limpar a transcrição.",
   "1db011556ef33d67": "A transcrição original foi adicionada.",
   "6efe47ed9a984825": "Falha ao limpar a transcrição",
@@ -11294,6 +11310,8 @@
   "030c223510aac9d2": "Falha na transcrição",
   "7451ec36a3e4cc08": "O rascunho mudou",
   "cfabc77556534791": "Nenhuma fala ouvida",
+  "03c726f604087811": "Um ditado foi interrompido",
+  "78002ca272e67e34": "O áudio está salvo em Configurações → Voz. Você ainda pode transcrevê-lo.",
   "4088b8d2029e575b": "Falha no microfone",
   "d6fd95d65cb98387": "Microfone desconectado",
   "34e472ad2c868a09": "Abrir configurações de voz",
@@ -11302,6 +11320,7 @@
   "6f2675f0185e0a7c": "Gravar novamente",
   "a3edb5a4f8bb2dce": "Dispensar erro da entrada de voz",
   "991e292dfcee7568": ["Dispensar (", ["shortcut"], ")"],
+  "e3aff5e4dc9d60be": "O áudio está salvo em Configurações → Voz.",
   "670c758e070f7814": "Não foi possível listar os microfones. O padrão do sistema continua funcionando.",
   "fa38abe377bfcea4": "Microfone salvo",
   "2d305326dda2e5da": "Padrão do sistema",
@@ -13698,7 +13717,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quer mesclar em ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quer mesclar em ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Não foi possível salvar o acesso dos mantenedores",
   "0132728080519974": [
     "Falha ao copiar o link ",
@@ -15358,7 +15387,14 @@
   "90084d8fffa782d8": "Vinculado por você",
   "d7ed527e069220cf": "Criado a partir desta thread",
   "8f6d43742110dd63": "Vinculado pelo agente",
-  "a3d03da7c8b9912e": ["vinculado", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculado",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrado na pilha",
   "edd5611a96a67013": "Dispensado",
   "3d6039f3e56f6448": "Aguardando o estado do host",
@@ -15391,10 +15427,24 @@
   "5f029a6440de2840": "Itens vinculados indisponíveis",
   "f4c3f09d10b451b3": "O ambiente da thread não está disponível.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculado"], "other": [["count"], " vinculados"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculado"],
+        "other": [["count"], " vinculados"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " aberto"], "other": [["count"], " abertos"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " aberto"],
+        "other": [["count"], " abertos"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Acompanhando: o agente é ativado quando as verificações terminam, alguém comenta ou o branch entra em conflito",
   "15a560968264b0ed": "Abrir",
@@ -16087,7 +16137,16 @@
   "e05df18a60c4310e": "Política compartilhada",
   "1a242d5421628927": "Controla se o trabalho em segundo plano pode rodar depois que um intervalo inscrito dispara.",
   "77fdf9a4e5c0285d": "Atualiza o status dos branches remotos em segundo plano.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
   "bae66b38e31db722": "Atualiza a disponibilidade, as versões e o estado de autenticação dos provedores. As atualizações do catálogo de modelos seguem as verificações de atualização dos provedores.",
   "4105164e21ea3baf": "Monitor de energia do host",
@@ -18783,6 +18842,30 @@
   "ffd3cdd328e21c9d": "Copiar",
   "8693499e957364d1": "Obter mais túneis",
   "903d91cbbe864b52": "Nenhum ambiente remoto salvo",
+  "690050900d2c4300": ["Reproduzir a gravação de ", ["time"]],
+  "a6935f23cae93828": "Reproduzir",
+  "1619096be42f953f": ["Baixar a gravação de ", ["time"]],
+  "53120bedb6aac1e1": ["Excluir a gravação de ", ["time"]],
+  "77000ba6253a3cb8": "Excluir esta gravação? Ela nunca foi transcrita, então o que você disse será perdido.",
+  "5f56ba266f62cb7d": "Excluir",
+  "c6938eea6d912f1f": ["Gravação de ", ["time"]],
+  "7aed44369d2de3c6": "Copiar transcrição",
+  "21ed6c3ce6150147": "Gravações salvas",
+  "52a379dcf9c3ddae": [
+    "O áudio dos ditados fica neste navegador por ",
+    ["settledDays"],
+    " dias, ou ",
+    ["failedDays"],
+    " dias se nunca foi transcrito. Ao transcrever, ele é enviado ao destino acima."
+  ],
+  "a5afb7527099c646": "Excluir todas as gravações salvas? As que nunca foram transcritas não poderão ser recuperadas.",
+  "454afcf43be70ec9": "Nenhuma gravação ainda",
+  "8c0893b70f19bf8c": "Dite algo e o áudio aparecerá aqui.",
+  "557302853a6fc25b": ["Mostrar todas (", ["count"], ")"],
+  "ed5cb3f1267a744b": "Parar a transcrição",
+  "05793d91b5b92204": "Transcrever novamente",
+  "8f4aa289851dbc88": "Transcrever",
+  "f01e24975e99850b": "Excluir todas",
   "b7ea7dfbb8ca647c": "Do",
   "eaa3e59bdbab5a0c": "Se",
   "e18b319fd0e2ab91": "Te",
@@ -21332,6 +21415,7 @@
   "81770023a27be38a": "fala voz transcrição vocabulário nomes glossário alias",
   "85ee6e84044167f7": "fala voz transcrição vocabulário dicionário compartilhado equipe ambiente glossário",
   "a50d607b7b8b5313": "fala voz transcrição limpeza provedor modelo pós-processamento",
+  "335c300943c004e9": "voz ditado áudio recuperar perdido falha tentar novamente transcrição reproduzir baixar excluir",
   "6a8e01b8ad05ad37": "fala voz limpeza desculpa esquece isso corrigir erro",
   "dcbb63960222cddf": "voz fala vad silero pausas ruído",
   "69b0b58c2f98cecc": "voz fala transcrição hesitação hum ãh limpeza",
@@ -23782,8 +23866,21 @@
   "a0a40e4f3b7652dd": ["Entradas do ", ["label"]],
   "6bfbb7478e35f0f6": "dicionário",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Não foi possível inserir as instruções da habilidade. Escolha um arquivo de habilidade local completo e legível.",
   "c626556267b04869": "O ditado não foi enviado. Proteja ou remova as chaves do rascunho original e envie novamente.",
@@ -23807,11 +23904,21 @@
     " nas configurações de Controle de versão."
   ],
   "a21254b9f28477f8": ["Conta do ", ["label"], " para ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Padrão (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Padrão (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Padrão",
   "9074ac3bf0bf490a": [
     "Este login não está mais conectado, então ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " usa a conta padrão."
   ],
   "4e1b110c75783939": "Remover substituição",
