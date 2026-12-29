@@ -162,6 +162,8 @@
           libXrender
           libXScrnSaver
           libXtst
+          # Local speech recognition loads this at runtime. Without it, only the CPU is found.
+          vulkan-loader
         ];
       forEachSystem = f: lib.genAttrs systems (system: f (import nixpkgs { inherit system; }));
     in
