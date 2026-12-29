@@ -256,7 +256,7 @@ it.effect("releases the stream when the engine never answers a frame", () =>
 
     yield* TestClock.adjust("1 minute");
     expect(yield* Deferred.isDone(released)).toBe(false);
-    yield* TestClock.adjust("2 minutes");
+    yield* TestClock.adjust("5 minutes");
     expect(yield* Deferred.isDone(released)).toBe(true);
   }),
 );

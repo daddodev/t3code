@@ -49,8 +49,8 @@ import { isSpeechPlatformSupported } from "./platform.ts";
 import * as SpeechModelStore from "./SpeechModelStore.ts";
 
 const PREPARED_MODEL_IDLE_MS = 5 * 60_000;
-// Finishing must answer well inside the client's two-minute limit, and a CPU can need a fifth of
-// a recording's length to decode it again.
+// Finishing must answer inside the client's five-minute limit, and a busy CPU can need a fifth of a
+// recording's length or more to decode it again.
 const FINAL_PASS_MAX_SAMPLES = 5 * 60 * SPEECH_SAMPLE_RATE;
 
 export class SpeechInvalidAudioError extends Schema.TaggedError<SpeechInvalidAudioError>()(

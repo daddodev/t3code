@@ -11,7 +11,7 @@ export function createSpeechAudio(config: {
   const onset = Math.ceil((60 * rate) / 1000 / frame);
   const tail = Math.ceil(((config.nativeStreaming ? 1650 : 450) * rate) / 1000 / frame);
   // Long-form models are cut at pauses too: decoding a whole recording after Stop answers nothing
-  // for minutes on a CPU, and the client gives up on a silent engine after two.
+  // for minutes on a CPU, and the client gives up on an engine that stays silent.
   // Preserve the existing output-limit headroom and bounded offline retries.
   const maximum = Math.min(
     40 * rate,
@@ -147,6 +147,13 @@ export function createSpeechAudio(config: {
       }
     },
     audio: () => raw(0, length),
+    frames: () => probs.length,
+    /** Keeps all audio not decoded yet, once the silence filter can no longer be trusted. */
+    keepRest() {
+      for (let i = Math.floor(start / frame); i < probs.length; i++) keep[i] = true;
+      inSpeech = true;
+      hangover = tail;
+    },
     samples: () => length,
     take(final = false): Float32Array[] {
       const samples = Math.min(length, probs.length * frame);

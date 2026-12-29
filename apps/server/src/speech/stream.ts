@@ -21,9 +21,9 @@ import * as SpeechService from "./SpeechService.ts";
 // A recording client streams audio continuously; behind a proxy a vanished
 // client never closes the server side, so silence is the only sign it is gone.
 const SPEECH_SOCKET_IDLE_TIMEOUT = "15 seconds";
-// A frame left unanswered this many idle periods (two minutes) means the engine is stuck;
+// A frame left unanswered this many idle periods (five minutes) means the engine is stuck;
 // the client gives up after the same time.
-const SPEECH_SOCKET_STALLED_PERIODS = 8;
+const SPEECH_SOCKET_STALLED_PERIODS = 20;
 
 /** The errors behind a failure, outermost first. They carry engine and protocol text, never audio. */
 function describeFailure(cause: unknown): string {

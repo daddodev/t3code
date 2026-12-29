@@ -265,6 +265,25 @@ it("decodes a long recording while it is fed, leaving Stop a bounded tail", asyn
   }
 });
 
+it("keeps decoded chunks when the silence filter fails late", async () => {
+  const model = await loadNativeSpeechModel(
+    "asr.gguf",
+    new AbortController().signal,
+    vadFixture({ failVad: true }),
+    "cpu",
+  );
+  try {
+    await model.begin({ timestamps: "none" }, true, "vad.gguf");
+    await model.feed(new Float32Array(32_000).fill(0.8));
+    const decoded = await model.feed(new Float32Array(16_000).fill(0.9));
+    expect(decoded.text?.committed).toBe("32000:0.80:0.80");
+    await model.feed(new Float32Array(1_000).fill(-0.5));
+    expect(await model.finish()).toBe("32000:0.80:0.80 17000:0.90:-0.50");
+  } finally {
+    await model.dispose();
+  }
+});
+
 it("uses bounded offline chunks for a native streaming model without opening a stream", async () => {
   const moduleUrl = `data:text/javascript,${encodeURIComponent(`
     export const TranscribeModel = { load: async () => ({

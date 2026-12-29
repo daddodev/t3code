@@ -11,7 +11,6 @@ let options;
 let nativeStreaming;
 let lowLatency;
 let useVad;
-let scored;
 let revision;
 let texts;
 let heardAudio;
@@ -55,7 +54,7 @@ const begin = async (message, live) => {
   options = message.options;
   nativeStreaming = live && model.capabilities.supportsStreaming;
   texts = [];
-  scored = revision = 0;
+  revision = 0;
   heardAudio = false;
   useVad = Boolean(message.vadPath) && (message.filterSilence || !nativeStreaming);
   if (useVad) {
@@ -110,6 +109,10 @@ const decode = async (final) => {
   }
   return preview;
 };
+const scoreAsSpeech = (final) => {
+  const count = final ? Math.ceil(audio.samples() / 512) : Math.floor(audio.samples() / 512);
+  audio.score(audio.frames(), new Array(count - audio.frames()).fill(1));
+};
 const feed = async (pcm, final = false) => {
   if (pcm) audio.append(pcm);
   try {
@@ -126,24 +129,22 @@ const feed = async (pcm, final = false) => {
         if (result.firstFrame + result.probs.length !== Math.ceil(audio.samples() / 512))
           throw new Error("Incomplete Silero tail.");
       }
-    } else {
-      const count = final ? Math.ceil(audio.samples() / 512) : Math.floor(audio.samples() / 512);
-      audio.score(scored, new Array(count - scored).fill(1));
-      scored = count;
-    }
+    } else scoreAsSpeech(final);
   } catch {
-    // Replay on optional VAD failure, including audio it had withheld; ASR errors stay separate.
-    const raw = audio.audio();
+    // The silence filter is optional; ASR errors stay separate. Decoded chunks stand, so a failure
+    // late in a long recording costs no more than its last chunk. A streaming decoder cannot take
+    // back audio it was never given, so it hears the recording again.
     useVad = false;
     warnVad();
-    resetAsr();
-    texts = [];
-    heardAudio = false;
-    audio = newAudio(false);
-    audio.append(raw);
-    scored = final ? Math.ceil(raw.length / 512) : Math.floor(raw.length / 512);
-    audio.score(0, new Array(scored).fill(1));
-    await openAsr();
+    if (nativeStreaming) {
+      const raw = audio.audio();
+      resetAsr();
+      heardAudio = false;
+      audio = newAudio(false);
+      audio.append(raw);
+      await openAsr();
+    } else audio.keepRest();
+    scoreAsSpeech(final);
   }
   return await decode(final);
 };
