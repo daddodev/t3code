@@ -296,6 +296,7 @@ function Probe(props: {
   readonly ownerKey?: string;
   readonly persistent?: boolean;
   readonly acceptsAudio?: boolean;
+  readonly disabled?: boolean;
 }) {
   const value = useEnvironmentSpeechInput({
     environmentId: THREAD_ENV as EnvironmentId,
@@ -303,6 +304,7 @@ function Probe(props: {
     projectName: props.projectName,
     cleanup: props.cleanup,
     ownerKey: props.ownerKey ?? "draft",
+    disabled: props.disabled,
     acceptsAudio: props.acceptsAudio === true,
     attachAudio: mocks.committed,
     persistentDraft: props.persistent
@@ -732,6 +734,26 @@ it("keeps a raw recording when the transcription connection changes", async () =
   } finally {
     localStorage.removeItem(key);
   }
+});
+
+it("keeps a dictation through a dropped connection, and retries its audio after the reconnect", async () => {
+  setup({ destination: "env-a" });
+  mocks.transcripts = [new Error("Offline"), "everything said"];
+  await using screen = await render(<Probe persistent />);
+  await act(() => mocks.voice.start());
+  // The composer is disabled while its environment is away.
+  mocks.connected.delete("env-a");
+  await screen.rerender(<Probe persistent disabled />);
+  expect(mocks.voice.state.phase).toBe("recording");
+  await act(() => mocks.voice.stop());
+  expect(mocks.voice.state).toMatchObject({ phase: "error", retriesRecording: true });
+
+  mocks.connected.add("env-a");
+  mocks.prepared.delete("env-a");
+  await screen.rerender(<Probe persistent />);
+  await act(() => mocks.voice.start());
+  expect(mocks.microphoneRequests).toHaveLength(1);
+  expect(mocks.committed).toHaveBeenCalledExactlyOnceWith("everything said", expect.anything());
 });
 
 it("does not re-render the recording editor for microphone levels", async () => {

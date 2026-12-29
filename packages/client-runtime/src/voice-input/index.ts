@@ -69,6 +69,7 @@ export {
 } from "./recordingLibrary.ts";
 export { openSpeechStream } from "./stream.ts";
 export {
+  isPassingVoiceFailure,
   VoiceTranscriptionError,
   throwIfVoiceTranscriptionAborted,
   type PreparedVoiceTranscription,

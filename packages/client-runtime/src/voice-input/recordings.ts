@@ -25,12 +25,21 @@ export const SETTLED_RECORDING_DAYS = 7;
 export const UNTRANSCRIBED_RECORDING_DAYS = 30;
 export const MAX_SAVED_RECORDING_BYTES = 1024 * 1024 * 1024;
 
+// Nobody talks to silence this long: the engine probably misheard.
+const LONG_SILENCE_MS = 10_000;
+
 export function isUntranscribed(recording: SavedVoiceRecording): boolean {
-  return recording.status === "failed" || recording.status === "recording";
+  return (
+    recording.status === "failed" ||
+    recording.status === "recording" ||
+    (recording.status === "transcribed" &&
+      !recording.transcript?.trim() &&
+      recording.durationMs > LONG_SILENCE_MS)
+  );
 }
 
 const STATUS_TEXT: Record<SavedVoiceRecording["status"], string> = {
-  recording: msg("Recording now"),
+  recording: msg("In progress"),
   failed: msg("Not transcribed"),
   transcribed: msg("Transcribed"),
   attached: msg("Attached to a message"),
@@ -56,7 +65,9 @@ export function interruptedRecordingNotice(recordings: ReadonlyArray<SavedVoiceR
   if (longest < NOTICE_MIN_MS && !unknown) return null;
   return {
     title: m(msg("A dictation was cut short")),
-    description: m(msg("Its audio is saved in Settings → Voice. You can still transcribe it.")),
+    description: m(
+      msg("What was recorded is in Settings → Voice, where you can try to transcribe it."),
+    ),
   };
 }
 

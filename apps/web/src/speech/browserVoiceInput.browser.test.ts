@@ -336,7 +336,7 @@ it.each([
     if (failure.startsWith("the engine")) {
       await vi.waitFor(() => expect(stopAsked).toBe(true));
       // How long the client waits for a silent engine.
-      await vi.advanceTimersByTimeAsync(120_000);
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
     }
   }
   await stopped;

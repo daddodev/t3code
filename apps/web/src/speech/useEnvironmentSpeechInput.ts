@@ -387,8 +387,8 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     if (previous === input.ownerKey && !input.disabled) return;
     previousOwnerRef.current = input.ownerKey;
     startRequestRef.current += 1;
-    if (previous !== input.ownerKey) session?.ownerChanged(previous);
-    else if (session?.ownerKey === input.ownerKey) session.cancel();
+    // A disabled editor, such as one that lost its connection, is not the person cancelling.
+    session?.ownerChanged(previous);
   }, [input.ownerKey, input.disabled, session]);
 
   const submitAfterDictation = useStableCallback((submit: (text: string) => void) => {
@@ -421,7 +421,11 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     const startContext = readContext();
     const persistent = latestRef.current.input.persistentDraft ?? null;
     // While this editor shows the owner, the live editor is the draft; otherwise the stored one.
-    const live = () => mountedRef.current && latestRef.current.input.ownerKey === owner;
+    // A disabled editor takes no text, so a stored draft receives it instead.
+    const live = () =>
+      mountedRef.current &&
+      latestRef.current.input.ownerKey === owner &&
+      !(persistent && latestRef.current.input.disabled);
     return {
       ownerKey: owner,
       attachRecording: rawAudio
@@ -599,6 +603,15 @@ export function useEnvironmentSpeechInput(input: HookInput) {
   const start = useStableCallback(async () => {
     if (latestRef.current.input.disabled || (session && voiceInputBlocksSubmission(session.state)))
       return;
+    if (
+      session?.state.retriesRecording &&
+      session.ownerKey === latestRef.current.input.ownerKey &&
+      !session.getSnapshot().target?.attachRecording
+    ) {
+      // The session that holds the audio, which a reconnect may have replaced as the destination's.
+      await session.start(createTarget());
+      return;
+    }
     if (session !== destinationSession && session?.state.phase === "error") session.cancel();
     if (rawAudio) {
       if (destinationSession) await destinationSession.start(createTarget());

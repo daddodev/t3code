@@ -9,7 +9,12 @@ import {
   type SpeechTranscriptionOptions,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import type { WebSocketLike } from "effect/socket/Socket";
 import { encodeSpeechPcm16, speechPcm16ToFloat32 } from "@t3tools/shared/speech";
+
+// One answer covers up to 40 seconds of audio, which a CPU busy with other work can need minutes
+// for. The recorder keeps the audio, so waiting for a slow engine risks nothing.
+const RESPONSE_TIMEOUT_MS = 5 * 60_000;
 
 const decodeEvent = Schema.decodeUnknownSync(Schema.fromJsonString(SpeechStreamEvent));
 
@@ -25,10 +30,10 @@ export function openSpeechStream(input: {
   readonly canSend: () => boolean;
   readonly onText: (text: SpeechStreamText) => void;
   readonly onError: (error: Error) => void;
-  readonly createSocket?: (url: string) => WebSocket;
+  readonly createSocket?: (url: string) => WebSocketLike;
 }) {
   input.signal.throwIfAborted();
-  const socket = (input.createSocket ?? ((url) => new WebSocket(url)))(input.url);
+  const socket: WebSocketLike = (input.createSocket ?? ((url) => new WebSocket(url)))(input.url);
   let resolveFinal!: (text: string) => void;
   let rejectFinal!: (error: Error) => void;
   const final = new Promise<string>((resolve, reject) => {
@@ -91,7 +96,7 @@ export function openSpeechStream(input: {
     clearTimeout(timer);
     timer = setTimeout(
       () => fail(translatableError(msg("Live transcription stopped responding."))),
-      120_000,
+      RESPONSE_TIMEOUT_MS,
     );
   };
   const abort = () => fail(translatableError(msg("Voice transcription was cancelled.")), false);

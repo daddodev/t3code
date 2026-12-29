@@ -21,8 +21,8 @@ export type PreparedVoiceTranscription = {
   /**
    * Runs alongside capture once recording starts. Resolves with the transcript when it
    * transcribed live, or null when `transcribe` still runs after the recording stops.
-   * A `transcription-failed` rejection leaves the recording running for `transcribe` to read
-   * afterwards; any other rejection means this destination cannot transcribe, and stops it.
+   * A rejection that `isPassingVoiceFailure` accepts leaves the recording running, for its audio
+   * to be transcribed afterwards. Any other means this destination cannot, and stops it.
    */
   readonly start?: (uri: string, options: VoiceTranscriptionOptions) => Promise<string | null>;
   readonly transcribe: (uri: string, options: VoiceTranscriptionOptions) => Promise<string>;
@@ -52,6 +52,18 @@ export class VoiceTranscriptionError extends Schema.TaggedError<VoiceTranscripti
     cause: Schema.optional(Schema.Defect()),
   },
 ) {}
+
+const isVoiceTranscriptionError = Schema.is(VoiceTranscriptionError);
+
+/** False when trying again cannot help: the choice changed, or the destination cannot transcribe. */
+export function isPassingVoiceFailure(error: unknown): boolean {
+  return !(
+    isVoiceTranscriptionError(error) &&
+    (error.code === "cancelled" ||
+      error.code === "unavailable" ||
+      error.code === "unsupported-locale")
+  );
+}
 
 export function throwIfVoiceTranscriptionAborted(signal: AbortSignal): void {
   if (signal.aborted) {

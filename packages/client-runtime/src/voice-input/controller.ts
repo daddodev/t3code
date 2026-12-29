@@ -9,6 +9,7 @@ import * as Schema from "effect/Schema";
 import { replaceTextRange } from "@t3tools/shared/composerTrigger";
 
 import {
+  isPassingVoiceFailure,
   throwIfVoiceTranscriptionAborted,
   VoiceTranscriptionError,
   type PreparedVoiceTranscription,
@@ -411,11 +412,6 @@ const IDLE_STATE: VoiceInputState = { phase: "idle", error: null, errorAction: n
 // A stream that just died can leave the environment restarting or its engine busy for a moment.
 const REPLAY_DELAYS_MS = [0, 2_000, 8_000];
 
-function canReplayAfter(error: unknown): boolean {
-  const code = errorCode(error);
-  return code !== "cancelled" && code !== "unavailable" && code !== "unsupported-locale";
-}
-
 function delay(milliseconds: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     if (signal.aborted) return resolve();
@@ -443,6 +439,8 @@ export class VoiceInputController {
   private capturedDraft: VoiceDraftSnapshot | null = null;
   private recordingUri: string | null = null;
   private readonly ownedRecordingUris = new Set<string>();
+  /** The recorder's file is the only copy of these, so they are never deleted. */
+  private readonly unsavedRecordingUris = new Set<string>();
   private recordingConfigured = false;
   private finishing = false;
   private retryRecording: { readonly uri: string; readonly ownerKey: string } | null = null;
@@ -564,7 +562,7 @@ export class VoiceInputController {
             if (
               this.isCurrent(operationToken) &&
               this.state.phase === "recording" &&
-              errorCode(error) !== "transcription-failed"
+              !isPassingVoiceFailure(error)
             ) {
               void this.interruptRecording(transcriptionFailure(error));
             }
@@ -864,18 +862,20 @@ export class VoiceInputController {
   ): Promise<{ readonly transcript: string; readonly locale: string }> {
     const live = this.liveTranscription ? await this.liveTranscription : null;
     const { streaming } = transcription;
-    if (!streaming && !(live && "error" in live)) {
-      const transcript =
-        live?.text ??
-        (await runTranscriptionOperation(() => transcription.transcribe(uri!, { signal })));
-      return { transcript, locale: transcription.locale };
-    }
+    // A stream can die and a destination can be out of reach for a moment. An environment or
+    // provider that answered a finished upload with an error is the person's to ask again.
+    const wasLive = streaming !== undefined || (live !== null && "error" in live);
     try {
       if (live && "error" in live) throw live.error;
-      const transcript = await runTranscriptionOperation(() => streaming!.finish({ signal }));
+      const transcript =
+        live?.text ??
+        (await runTranscriptionOperation(() =>
+          streaming ? streaming.finish({ signal }) : transcription.transcribe(uri!, { signal }),
+        ));
       return { transcript, locale: transcription.locale };
     } catch (error) {
-      if (!uri || signal.aborted || !canReplayAfter(error)) throw error;
+      const replays = wasLive || errorCode(error) === "preparation-failed";
+      if (!replays || !uri || signal.aborted || !isPassingVoiceFailure(error)) throw error;
       return await this.transcribeKept(uri, signal, REPLAY_DELAYS_MS.length);
     }
   }
@@ -902,7 +902,7 @@ export class VoiceInputController {
           return { transcript, locale: prepared.locale };
         });
       } catch (error) {
-        if (signal.aborted || attempt + 1 >= attempts || !canReplayAfter(error)) throw error;
+        if (signal.aborted || attempt + 1 >= attempts || !isPassingVoiceFailure(error)) throw error;
       }
     }
   }
@@ -962,8 +962,9 @@ export class VoiceInputController {
     if (outcome) {
       try {
         await this.dependencies.onRecordingOutcome?.(recordingUri, outcome);
+        if (recordingUri) this.unsavedRecordingUris.delete(recordingUri);
       } catch {
-        if (recordingUri) this.ownedRecordingUris.delete(recordingUri);
+        if (recordingUri) this.unsavedRecordingUris.add(recordingUri);
       }
     }
     this.recordingUri = null;
@@ -983,7 +984,7 @@ export class VoiceInputController {
 
   private deleteOwnedRecordings(): void {
     for (const uri of this.ownedRecordingUris) {
-      if (uri === this.retryRecording?.uri) continue;
+      if (uri === this.retryRecording?.uri || this.unsavedRecordingUris.has(uri)) continue;
       try {
         this.dependencies.deleteRecording(uri);
       } catch {}

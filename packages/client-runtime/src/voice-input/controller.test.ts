@@ -609,6 +609,39 @@ describe("VoiceInputController", () => {
     expect(harness.controller.currentState.error).toContain("draft changed");
   });
 
+  it("never deletes a recording that could not be saved, even after its error is dismissed", async () => {
+    const harness = createHarness({
+      getTranscriber: () => ({
+        prepare: async () =>
+          preparedTranscription(async () => {
+            throw new Error("failed");
+          }),
+      }),
+      onRecordingOutcome: async () => {
+        throw new Error("No space left");
+      },
+    });
+    await harness.controller.start();
+    await harness.controller.stop();
+    harness.controller.cancel();
+    expect(harness.deleted).toEqual([]);
+  });
+
+  it("transcribes a recording made while its destination was briefly out of reach", async () => {
+    const prepare = vi
+      .fn<VoiceTranscriber["prepare"]>()
+      .mockResolvedValueOnce(
+        preparedTranscription(async () => {
+          throw new VoiceTranscriptionError({ code: "preparation-failed", message: "Offline" });
+        }),
+      )
+      .mockResolvedValueOnce(preparedTranscription());
+    const harness = createHarness({ getTranscriber: () => ({ prepare }) });
+    await harness.controller.start();
+    await harness.controller.stop();
+    expect(harness.commits[0]?.text).toBe("hello new text");
+  });
+
   it("keeps an interrupted recording for a retry, and settles a cancelled one as discarded", async () => {
     const harness = createHarness();
     await harness.controller.start();

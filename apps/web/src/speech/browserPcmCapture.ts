@@ -1,4 +1,5 @@
 import {
+  isPassingVoiceFailure,
   VoiceTranscriptionError,
   type PreparedVoiceTranscription,
   type VoiceRecorder,
@@ -118,7 +119,8 @@ export function createBrowserPcmCapture(
       }
       stream = captured;
       try {
-        const context = new AudioContext();
+        // Nothing plays, so trade latency for buffers that ride out a busy CPU without gaps.
+        const context = new AudioContext({ latencyHint: "playback" });
         audioContext = context;
         await context.audioWorklet.addModule(workletUrl);
         captureSignal.throwIfAborted();
@@ -184,7 +186,11 @@ export function createBrowserPcmCapture(
       }
     },
     record: () => {
-      saved = startSavedRecording((error) => input.onUnsaved?.(error));
+      try {
+        saved = startSavedRecording((error) => input.onUnsaved?.(error));
+      } catch (error) {
+        input.onUnsaved?.(error);
+      }
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- AudioWorklet MessagePorts do not accept a target origin
       worklet?.port.postMessage("start");
       recordingStarted?.();
@@ -213,6 +219,7 @@ export function createBrowserPcmCapture(
           const blob = new Blob(chunks, { type: "application/octet-stream" });
           recordingUri = URL.createObjectURL(blob);
         }
+        saved?.flush();
         cleanupCapture();
       }
     },
@@ -253,13 +260,16 @@ export function createBrowserPcmCapture(
           })
           .catch((cause: unknown) => {
             const error = new VoiceTranscriptionError({
-              code: "preparation-failed",
+              code: isVoiceTranscriptionError(cause) ? cause.code : "preparation-failed",
               ...(isVoiceTranscriptionError(cause)
                 ? messageFromError(cause)
                 : translatableMessage(msg("Could not prepare voice transcription."))),
               cause,
             });
-            if (canStream()) input.onError(messageFromError(error));
+            // Only a destination that cannot transcribe stops the recording at once. Audio recorded
+            // through a passing failure is transcribed after Stop.
+            if (canStream() && !isPassingVoiceFailure(error))
+              input.onError(messageFromError(error));
             throw error;
           });
         void pending.catch(() => {});

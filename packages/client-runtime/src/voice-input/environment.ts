@@ -7,6 +7,7 @@ import {
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
+import type { WebSocketLike } from "effect/socket/Socket";
 import {
   CloudSpeechError,
   EnvironmentInternalError,
@@ -335,6 +336,7 @@ export const transcribeEnvironmentPcm = (
   pcm: SpeechUpload,
   options: SpeechTranscriptionOptions,
   canSend: () => boolean,
+  timeoutMs = INFERENCE_OR_DOWNLOAD_TIMEOUT_MS,
 ) =>
   request({
     group: "voice",
@@ -342,7 +344,7 @@ export const transcribeEnvironmentPcm = (
     method: "POST",
     path: (urls) => urls.transcribe(),
     canSend,
-    timeoutMs: INFERENCE_OR_DOWNLOAD_TIMEOUT_MS,
+    timeoutMs,
     run: ({ client, headers }) =>
       client.transcribe({
         headers,
@@ -352,6 +354,7 @@ export const transcribeEnvironmentPcm = (
 
 // Two minutes of audio. A slow host needs under half a minute for it, so one request is enough.
 const LONG_RECORDING_PCM16_BYTES = 2 * 60 * SPEECH_SAMPLE_RATE * Int16Array.BYTES_PER_ELEMENT;
+const SHORT_RECORDING_TIMEOUT_MS = 10 * 60_000;
 
 /**
  * Transcribes finished audio on an environment. A long recording goes through the speech socket:
@@ -365,7 +368,8 @@ export const transcribeEnvironmentRecording = Effect.fn(
   pcm: { readonly s16le: Uint8Array },
   options: SpeechTranscriptionOptions,
   canSend: () => boolean,
-  createSocket?: (url: string) => WebSocket,
+  /** For a client whose runtime has no global `WebSocket`. */
+  createSocket?: (url: string) => WebSocketLike,
 ) {
   if (pcm.s16le.byteLength > LONG_RECORDING_PCM16_BYTES) {
     const status = yield* getEnvironmentSpeechStatus(prepared);
@@ -405,7 +409,13 @@ export const transcribeEnvironmentRecording = Effect.fn(
       });
     }
   }
-  return yield* transcribeEnvironmentPcm(prepared, pcm, options, canSend);
+  return yield* transcribeEnvironmentPcm(
+    prepared,
+    pcm,
+    options,
+    canSend,
+    pcm.s16le.byteLength > LONG_RECORDING_PCM16_BYTES ? undefined : SHORT_RECORDING_TIMEOUT_MS,
+  );
 });
 
 /** Sends the transcript and draft context to a provider on `prepared`; a separate opt-in. */

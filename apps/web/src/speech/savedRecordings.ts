@@ -17,6 +17,7 @@ const RECORDINGS = "recordings";
 const AUDIO = "audio";
 const BYTES_PER_SECOND = 32_000;
 const FLUSH_BYTES = BYTES_PER_SECOND;
+const MAX_FLUSH_BYTES = 60 * BYTES_PER_SECOND;
 
 let database: Promise<IDBDatabase> | undefined;
 
@@ -48,9 +49,10 @@ async function transact<A>(
   mode: IDBTransactionMode,
   use: (recordings: IDBObjectStore, audio: IDBObjectStore) => IDBRequest<A> | void,
 ): Promise<A | undefined> {
-  // Strict: a power cut or a hung GPU can end the session as well as a closed tab.
+  // Relaxed: the write survives a crashed browser once the system has it. Waiting for a busy disk
+  // each second would leave more audio behind in memory than it protects from a power cut.
   const transaction = (await openDatabase()).transaction([RECORDINGS, AUDIO], mode, {
-    durability: "strict",
+    durability: "relaxed",
   });
   const request = use(transaction.objectStore(RECORDINGS), transaction.objectStore(AUDIO));
   await new Promise<void>((resolve, reject) => {
@@ -81,7 +83,8 @@ async function refresh() {
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  void refresh();
+  // Also settles what another tab left behind since this one loaded.
+  void recoverSavedRecordings().then(refresh, refresh);
   return () => listeners.delete(listener);
 }
 
@@ -108,17 +111,24 @@ export async function deleteSavedRecordings(ids: ReadonlyArray<string>): Promise
   await refresh();
 }
 
-export async function settleSavedRecording(
+async function updateRecording(
   id: string,
-  outcome: VoiceRecordingOutcome,
+  update: (recording: SavedVoiceRecording) => SavedVoiceRecording,
 ): Promise<void> {
   await transact("readwrite", (recordings) => {
     const request = recordings.get(id);
     request.addEventListener("success", () => {
       const recording = request.result as SavedVoiceRecording | undefined;
-      if (recording) recordings.put(settled(recording, outcome));
+      if (recording) recordings.put(update(recording));
     });
   });
+}
+
+export async function settleSavedRecording(
+  id: string,
+  outcome: VoiceRecordingOutcome,
+): Promise<void> {
+  await updateRecording(id, (recording) => settled(recording, outcome));
   await refresh();
 }
 
@@ -139,13 +149,16 @@ const lockName = (id: string) => `t3code:dictation:${id}`;
  * the interrupted recordings it found.
  */
 export async function recoverSavedRecordings(): Promise<ReadonlyArray<SavedVoiceRecording>> {
+  // Rows before locks: a recording takes its lock before its first row and keeps it until its last.
+  const unfinished = (await readRecordings()).filter(({ status }) => status === "recording");
   const { held = [] } = await navigator.locks.query();
   const recordingNow = new Set(held.map((lock) => lock.name));
-  const recordings = await readRecordings();
-  const interrupted = recordings.filter(
-    (recording) => recording.status === "recording" && !recordingNow.has(lockName(recording.id)),
-  );
-  for (const { id } of interrupted) await settleSavedRecording(id, { kind: "failed" });
+  const interrupted = unfinished.filter(({ id }) => !recordingNow.has(lockName(id)));
+  for (const { id } of interrupted) {
+    await updateRecording(id, (recording) =>
+      recording.status === "recording" ? { ...recording, status: "failed" } : recording,
+    );
+  }
   await deleteSavedRecordings(expiredVoiceRecordings(await readRecordings(), Date.now()));
   return interrupted;
 }
@@ -153,6 +166,8 @@ export async function recoverSavedRecordings(): Promise<ReadonlyArray<SavedVoice
 export type RecordingWriter = {
   /** Appends 16 kHz mono PCM16. The caller must not change `pcm` afterwards. */
   readonly append: (pcm: Uint8Array<ArrayBuffer>) => void;
+  /** Writes the last part second, once capture has stopped. */
+  readonly flush: () => void;
   /** Writes what remains and how the recording ended. A retry settles it again. */
   readonly settle: (outcome: VoiceRecordingOutcome) => Promise<void>;
 };
@@ -180,13 +195,17 @@ export function startSavedRecording(onUnsaved: (error: unknown) => void): Record
   let pendingBytes = 0;
   let position = 0;
   let reported = false;
+  let flushBytes = FLUSH_BYTES;
   let writes: Promise<void> = locked;
+  void navigator.storage?.persist?.().catch(() => false);
+  void recoverSavedRecordings().catch(() => []);
 
   // Audio that could not be written stays pending, so the next write tries it again.
   const flush = () =>
     (writes = writes.then(async () => {
       const chunks = pending;
-      if (chunks.length === 0 && position === 0) return;
+      // An earlier write already took this audio, or there was none.
+      if (chunks.length === 0 && (position === 0 || recording.status === "recording")) return;
       pending = [];
       pendingBytes = 0;
       try {
@@ -211,7 +230,9 @@ export function startSavedRecording(onUnsaved: (error: unknown) => void): Record
         });
         recording = next;
         position += 1;
+        flushBytes = FLUSH_BYTES;
       } catch (error) {
+        flushBytes = Math.min(flushBytes * 2, MAX_FLUSH_BYTES);
         pending = [...chunks, ...pending];
         pendingBytes = pending.reduce((sum, chunk) => sum + chunk.byteLength, 0);
         if (!reported) onUnsaved(error);
@@ -223,11 +244,12 @@ export function startSavedRecording(onUnsaved: (error: unknown) => void): Record
     append: (pcm) => {
       pending.push(pcm);
       pendingBytes += pcm.byteLength;
-      if (pendingBytes >= FLUSH_BYTES) {
+      if (pendingBytes >= flushBytes) {
         pendingBytes = 0;
         void flush();
       }
     },
+    flush: () => void flush(),
     settle: async (outcome) => {
       recording = settled(recording, outcome);
       await flush();

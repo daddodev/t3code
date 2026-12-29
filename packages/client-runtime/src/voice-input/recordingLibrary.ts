@@ -106,9 +106,10 @@ export function createRecordingLibrary(host: RecordingLibraryHost) {
     getSnapshot: (): ReadonlyArray<LibraryRecording> | null => entries,
 
     start: (source: string) =>
-      run((current) =>
-        save([
-          ...current,
+      run(async (current) => {
+        await drop(current, new Set(expiredVoiceRecordings(current, host.now())));
+        await save([
+          ...(entries ?? []),
           {
             id: host.randomId(),
             startedAt: host.now(),
@@ -119,8 +120,8 @@ export function createRecordingLibrary(host: RecordingLibraryHost) {
             source,
             file: null,
           },
-        ]),
-      ),
+        ]);
+      }),
 
     settle: (source: string, outcome: VoiceRecordingOutcome, durationMs: number) =>
       run(async (current) => {

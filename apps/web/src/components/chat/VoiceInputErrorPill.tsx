@@ -84,7 +84,7 @@ export function VoiceInputErrorPill(props: {
           />
         }
         label={
-          props.retriesRecording ? (
+          props.retriesRecording || props.errorCode === "transcription-failed" ? (
             <>
               <div>{message}</div>
               <div>{gt`The audio is saved in Settings → Voice.`}</div>

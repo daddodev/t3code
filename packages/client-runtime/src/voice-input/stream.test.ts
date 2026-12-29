@@ -100,14 +100,14 @@ it("fails on disconnect and times out stalled inference", async () => {
     await expect(first.stream.finish()).rejects.toThrow("connection closed");
     const second = connect();
     second.stream.feed(new Float32Array([0.1]));
-    await vi.advanceTimersByTimeAsync(120_000);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
     await expect(second.stream.finish()).rejects.toThrow("stopped responding");
     expect(second.socket.closed).toBe(true);
     const third = connect();
     third.stream.feed(new Float32Array([0.1]));
     const final = third.stream.finish();
     third.socket.receive({ type: "update", revision: 1, text: null });
-    await vi.advanceTimersByTimeAsync(120_000);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
     await expect(final).rejects.toThrow("stopped responding");
   } finally {
     vi.useRealTimers();
