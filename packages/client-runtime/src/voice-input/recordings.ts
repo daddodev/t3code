@@ -23,7 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const SETTLED_RECORDING_DAYS = 7;
 /** Audio that never became text may be the only copy of what was said. */
 export const UNTRANSCRIBED_RECORDING_DAYS = 30;
-export const MAX_SAVED_RECORDING_BYTES = 1024 * 1024 * 1024;
+const MAX_SAVED_RECORDING_BYTES = 1024 * 1024 * 1024;
 
 // Nobody talks to silence this long: the engine probably misheard.
 const LONG_SILENCE_MS = 10_000;
