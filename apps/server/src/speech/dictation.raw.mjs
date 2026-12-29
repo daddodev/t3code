@@ -30,7 +30,6 @@ const newAudio = (filterSilence) =>
     frameSamples: 512,
     filterSilence,
     nativeStreaming,
-    longForm: model.supports("long_form"),
     maxAudioMs: model.capabilities.maxAudioMs,
   });
 const openAsr = async () => {
@@ -58,9 +57,7 @@ const begin = async (message, live) => {
   texts = [];
   scored = revision = 0;
   heardAudio = false;
-  useVad =
-    Boolean(message.vadPath) &&
-    (message.filterSilence || (!nativeStreaming && !model.supports("long_form")));
+  useVad = Boolean(message.vadPath) && (message.filterSilence || !nativeStreaming);
   if (useVad) {
     try {
       await loadVad(message.vadPath);
@@ -187,7 +184,6 @@ process.on("message", async (message) => {
         backend: model.backend,
         languages: model.capabilities.languages,
         supportsStreaming: model.capabilities.supportsStreaming,
-        supportsLongForm: model.supports("long_form"),
         supportsTranslation: model.capabilities.supportsTranslate,
         supportsVocabulary: model.supports("vocabulary"),
       });

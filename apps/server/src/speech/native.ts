@@ -16,7 +16,6 @@ type Reply = {
   readonly text?: string;
   readonly error?: string;
   readonly supportsStreaming?: boolean;
-  readonly supportsLongForm?: boolean;
   readonly supportsTranslation?: boolean;
   readonly supportsVocabulary?: boolean;
   readonly backend?: string;
@@ -227,7 +226,6 @@ async function loadNativeSpeechModelOnce(
       ? loaded.languages.filter((entry): entry is string => typeof entry === "string")
       : [],
     supportsStreaming: loaded.supportsStreaming === true,
-    supportsLongForm: loaded.supportsLongForm === true,
     supportsTranslation: loaded.supportsTranslation === true,
     supportsVocabulary: loaded.supportsVocabulary === true,
     begin: async (options: NativeSpeechOptions, filterSilence: boolean, vadPath?: string) => {

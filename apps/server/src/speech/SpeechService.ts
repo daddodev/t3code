@@ -1,4 +1,5 @@
 import {
+  SPEECH_SAMPLE_RATE,
   SPEECH_STREAM_MAX_CHUNK_BYTES,
   type EnvironmentSpeechModel,
   type EnvironmentSpeechModelDownload,
@@ -48,6 +49,9 @@ import { isSpeechPlatformSupported } from "./platform.ts";
 import * as SpeechModelStore from "./SpeechModelStore.ts";
 
 const PREPARED_MODEL_IDLE_MS = 5 * 60_000;
+// Finishing must answer well inside the client's two-minute limit, and a CPU can need a fifth of
+// a recording's length to decode it again.
+const FINAL_PASS_MAX_SAMPLES = 5 * 60 * SPEECH_SAMPLE_RATE;
 
 export class SpeechInvalidAudioError extends Schema.TaggedError<SpeechInvalidAudioError>()(
   "SpeechInvalidAudioError",
@@ -712,12 +716,10 @@ const make = Effect.gen(function* () {
   }).pipe(Effect.withSpan("SpeechService.prepareModel"));
 
   const silenceModelPath = Effect.fn("SpeechService.silenceModelPath")(function* (
-    loaded: LoadedModel,
     options: SpeechTranscriptionOptions,
     nativeStreaming: boolean,
   ) {
-    if (!options.speechSilenceFiltering && (nativeStreaming || loaded.supportsLongForm))
-      return undefined;
+    if (!options.speechSilenceFiltering && nativeStreaming) return undefined;
     return yield* acquireSilenceModel("recording");
   });
 
@@ -766,7 +768,7 @@ const make = Effect.gen(function* () {
                 ),
               catch: (cause) => speechError("model preparation", cause),
             });
-            const vadPath = yield* silenceModelPath(loaded, options, false);
+            const vadPath = yield* silenceModelPath(options, false);
             const dictionary = normalizeSpeechCustomWords(options.speechCustomWords);
             const customWords = dictionary.map(({ term }) => term);
             const recognitionWords = speechRecognitionWords(options.speechHints, customWords);
@@ -915,16 +917,18 @@ const make = Effect.gen(function* () {
       loadModel(modelPath, definition, signal, settings.speechAcceleration, installedVadPath),
     );
     loaded = streamModel;
-    const vadPath = yield* silenceModelPath(streamModel, options, streamModel.supportsStreaming);
+    const vadPath = yield* silenceModelPath(options, streamModel.supportsStreaming);
     let translateToEnglish = false;
     // Native streaming decoders ignore vocabulary, so a stream with dictionary terms decodes
     // the finished recording once more the way a batch transcription would. Hints alone
     // (sent with nearly every recording) are not worth a second decode.
+    let receivedSamples = 0;
     const finalPass = () =>
-      streamModel.supportsStreaming && streamModel.supportsVocabulary && customWords.length > 0;
-    const finalVadPath = finalPass()
-      ? yield* silenceModelPath(streamModel, options, false)
-      : undefined;
+      streamModel.supportsStreaming &&
+      streamModel.supportsVocabulary &&
+      customWords.length > 0 &&
+      receivedSamples <= FINAL_PASS_MAX_SAMPLES;
+    const finalVadPath = finalPass() ? yield* silenceModelPath(options, false) : undefined;
     let nativeOptions: Parameters<LoadedModel["begin"]>[0] = { timestamps: "none" };
     const beginStream = async () => {
       translateToEnglish =
@@ -1005,7 +1009,9 @@ const make = Effect.gen(function* () {
               message: "Speech stream audio limit exceeded.",
             });
           const pcm = decodeSpeechPcm(bytes, wire.audioEncoding);
+          receivedSamples += pcm.length;
           if (finalPass() || shouldRetainForRetry()) received.push(pcm);
+          else received.length = 0;
           let update: Awaited<ReturnType<LoadedModel["feed"]>> | undefined;
           try {
             update = await streamModel.feed(pcm);
@@ -1066,6 +1072,9 @@ const make = Effect.gen(function* () {
                 return text;
               },
             );
+        } else if (streamModel.supportsStreaming) {
+          // The streaming decoder ignored the vocabulary, and no second pass applied it.
+          correct = makeSpeechTextCorrector(customWords, dictionary);
         }
         finished = true;
         return correct(text);

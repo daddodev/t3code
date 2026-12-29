@@ -7,7 +7,6 @@ const make = (overrides = {}) =>
     frameSamples: frame,
     filterSilence: true,
     nativeStreaming: false,
-    longForm: false,
     maxAudioMs: 0,
     ...overrides,
   });

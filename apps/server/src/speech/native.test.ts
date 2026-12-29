@@ -239,6 +239,32 @@ it("decodes complete stable chunks before Stop and returns the ordered final tai
   }
 });
 
+it("decodes a long recording while it is fed, leaving Stop a bounded tail", async () => {
+  // Parakeet advertises long_form; decoding 22 minutes at once after Stop outlasted the client.
+  const moduleUrl = `data:text/javascript,${encodeURIComponent(`
+    export const TranscribeModel = { load: async () => ({
+      capabilities: { supportsStreaming: false, maxAudioMs: 0 },
+      supports: (feature) => feature === "long_form",
+      createSession: () => ({ dispose() {}, run: async pcm => ({ text: String(pcm.length) }) }),
+    }) };
+  `)}`;
+  const model = await loadNativeSpeechModel("asr.gguf", new AbortController().signal, moduleUrl);
+  const seconds = (text: string) => text.split(" ").map((samples) => Number(samples) / 16_000);
+  try {
+    await model.begin({ timestamps: "none" }, false);
+    let decoded = "";
+    for (let second = 0; second < 22 * 60; second += 20)
+      decoded =
+        (await model.feed(new Float32Array(20 * 16_000).fill(0.8))).text?.committed ?? decoded;
+    const all = seconds(await model.finish());
+    expect(Math.max(...all)).toBeLessThanOrEqual(40);
+    expect(all.reduce((sum, chunk) => sum + chunk, 0)).toBe(22 * 60);
+    expect(all.length - seconds(decoded).length).toBeLessThanOrEqual(2);
+  } finally {
+    await model.dispose();
+  }
+});
+
 it("uses bounded offline chunks for a native streaming model without opening a stream", async () => {
   const moduleUrl = `data:text/javascript,${encodeURIComponent(`
     export const TranscribeModel = { load: async () => ({

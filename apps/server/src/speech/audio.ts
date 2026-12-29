@@ -3,7 +3,6 @@ export function createSpeechAudio(config: {
   frameSamples: number;
   filterSilence: boolean;
   nativeStreaming: boolean;
-  longForm: boolean;
   maxAudioMs: number;
 }) {
   const rate = 16_000;
@@ -11,7 +10,8 @@ export function createSpeechAudio(config: {
   const prefill = Math.ceil((450 * rate) / 1000 / frame);
   const onset = Math.ceil((60 * rate) / 1000 / frame);
   const tail = Math.ceil(((config.nativeStreaming ? 1650 : 450) * rate) / 1000 / frame);
-  const eligible = !config.nativeStreaming && !config.longForm;
+  // Long-form models are cut at pauses too: decoding a whole recording after Stop answers nothing
+  // for minutes on a CPU, and the client gives up on a silent engine after two.
   // Preserve the existing output-limit headroom and bounded offline retries.
   const maximum = Math.min(
     40 * rate,
@@ -163,7 +163,7 @@ export function createSpeechAudio(config: {
       }
       const chunks: Float32Array[] = [];
       const lookahead = Math.max(minimum, (prefill + onset) * frame);
-      if (eligible && samples - start > maximum + (final ? 0 : lookahead)) {
+      if (samples - start > maximum + (final ? 0 : lookahead)) {
         const candidates = pauses(samples, final);
         while (samples - start > maximum + (final ? 0 : lookahead)) {
           let best: { cut: number; score: number } | undefined;

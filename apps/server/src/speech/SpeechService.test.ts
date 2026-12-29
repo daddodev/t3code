@@ -32,7 +32,6 @@ const makeHarness = (initialModelId = PRIMARY_MODEL_ID) => {
   const native = {
     backend: "Vulkan0",
     supportsStreaming: true,
-    supportsLongForm: false,
     supportsTranslation: true,
     supportsVocabulary: false,
     languages: ["en", "fr"] as string[],
@@ -530,6 +529,25 @@ it.effect("a streamed dictation honors dictionary terms the streaming decoder ig
     });
     yield* stream.feed(pcm());
     expect(yield* stream.finish).toContain("DeepSeek for implementation");
+  }).pipe(Effect.scoped, Effect.provide(layer));
+});
+
+it.effect("finishes a long streamed dictation without decoding it all again", () => {
+  const { native, layer } = makeHarness();
+  return Effect.gen(function* () {
+    const speech = yield* SpeechService.SpeechService;
+    native.supportsVocabulary = true;
+    native.finish.mockResolvedValueOnce("Use deep seek for implementation.");
+    const stream = yield* speech.startStream({
+      ...DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+      speechCustomWords: [{ term: "DeepSeek", aliases: ["deep seek"] }],
+    });
+    const oneSecond = new Uint8Array(new Float32Array(16_000).buffer);
+    yield* Effect.forEach(Array.from({ length: 6 * 60 }), () => stream.feed(oneSecond), {
+      discard: true,
+    });
+    expect(yield* stream.finish).toBe("Use DeepSeek for implementation.");
+    expect(native.transcribe).not.toHaveBeenCalled();
   }).pipe(Effect.scoped, Effect.provide(layer));
 });
 
