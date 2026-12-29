@@ -40,9 +40,19 @@ The **Model** line downloads the selected model. To pick another, open **Advance
 ## Dictate and shortcuts
 
 - You can keep typing, paste text, or mention files in the chat composer while you dictate. Cancelling dictation keeps your edits.
-- Press the microphone button or `mod+shift+d` to start (`Esc` discards; max recording length: **5 minutes**). While you record, the microphone becomes **Stop**: press it or the shortcut again to put the transcript in your draft without sending.
+- Press the microphone button or `mod+shift+d` to start (`Esc` discards). A recording can be as long as you need. While you record, the microphone becomes **Stop**: press it or the shortcut again to put the transcript in your draft without sending.
 - Configure tap vs. hold behavior in **Settings → Voice → Advanced → Dictation shortcut** (**Auto**, **Hold**, or **Toggle**), or remap the chord in [Keybindings](./keybindings.md).
 - Pressing **Send** (or Save/Comment/Submit) while recording finishes transcription and submits automatically.
+
+## Recover a recording
+
+T3 Code saves the audio of every dictation on the device you speak into, while you speak. If the transcription fails, the server restarts or the connection drops, press **Retry** beside the microphone. If the page reloads or the browser crashes, T3 Code tells you when it opens again.
+
+**Settings → Voice → Saved recordings** lists them. From there you can play, download (or share, on mobile), transcribe or delete each one. Transcribing uses the destination and language you have selected now, so you can change either and try again.
+
+- Recordings that were never transcribed stay for 30 days. The others, including ones you cancelled, stay for 7 days. Above 1 GB, T3 Code deletes the oldest transcribed ones first, and never an untranscribed one from the last week.
+- They stay in that browser or app and are not synced. Clearing the browser's site data deletes them, and a private window keeps them only until you close it.
+- On mobile, an app that closes in the middle of a recording can leave a file that no longer plays, most likely on iOS.
 
 ## Improve recognition and cleanup
 
