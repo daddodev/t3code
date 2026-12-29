@@ -14,6 +14,7 @@ import {
   setCloudSpeechKey,
   transcribeCloudPcm,
   transcribeEnvironmentPcm,
+  transcribeEnvironmentRecording,
   unloadEnvironmentSpeechModel,
   VoiceTranscriptionError,
 } from "@t3tools/client-runtime/voice-input";
@@ -217,6 +218,7 @@ function makeEnvironmentTranscriber(
   const useM4a = mode === "decode" || (mode === "passthrough" && provider !== undefined);
   return createEnvironmentTranscriber({
     canSend,
+    streamsLongRecordings: provider === undefined,
     prepare: async (signal) => {
       if (provider) {
         await runSpeech(requireCloudSpeechKey(prepared, provider), signal, canSend);
@@ -262,12 +264,19 @@ function makeEnvironmentTranscriber(
                 canSend,
                 model,
               )
-            : transcribeEnvironmentPcm(
-                prepared,
-                pcm,
-                DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
-                canSend,
-              ),
+            : "s16le" in pcm
+              ? transcribeEnvironmentRecording(
+                  prepared,
+                  pcm,
+                  DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+                  canSend,
+                )
+              : transcribeEnvironmentPcm(
+                  prepared,
+                  pcm,
+                  DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+                  canSend,
+                ),
           signal,
           canSend,
         )

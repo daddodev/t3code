@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
+  interruptedRecordingNotice,
   VoiceInputController,
   resolveVoiceInputState,
   VoiceTranscriptionError,
@@ -20,18 +21,25 @@ import { Platform } from "nitro-ui-core";
 import { useSyncExternalStore } from "react";
 
 import { translatableMessage } from "@t3tools/client-runtime/errors";
-import { useMessages } from "../../i18n/messages.ts";
+import { m, useMessages } from "../../i18n/messages.ts";
 import { onAppStateChange } from "../../platform/deviceSignals.ts";
 import { onFirstThreadRowsLoaded } from "../../platform/startupTrace.ts";
 import { preferencesAtom, readPreferences, savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
-import { dictationEnabledAtom, getNativeVoice, voiceRouteAtom } from "../../state/voice.ts";
+import {
+  dictationEnabledAtom,
+  getNativeVoice,
+  voiceGrantAtom,
+  voiceRouteAtom,
+} from "../../state/voice.ts";
 import {
   type MicrophoneEntry,
   microphoneOrder,
   preferredMicrophoneInput,
   rememberMicrophones,
 } from "./microphonePriority.ts";
+import { alert } from "../../ui/uikit.ts";
+import { recordingLibrary } from "./savedRecordings.ts";
 import { resolvePendingVoiceSend } from "./voiceInputPresentation.ts";
 
 const LEVEL_COUNT = 128;
@@ -80,7 +88,8 @@ async function prepareAppleLocale(signal: AbortSignal): Promise<string> {
   });
 }
 
-const appleTranscriber: VoiceTranscriber = {
+/** On-device transcription, when `useLocalSpeechAvailable` says the device has it. */
+export const localTranscriber: VoiceTranscriber = {
   async prepare({ signal }): Promise<PreparedVoiceTranscription> {
     throwIfVoiceTranscriptionAborted(signal);
     const voice = getNativeVoice();
@@ -281,8 +290,9 @@ class GlobalVoiceSession {
 
   private ensureController(): VoiceInputController {
     if (this.controller !== null) return this.controller;
-    this.unsubscribeRoute = appAtomRegistry.subscribe(voiceRouteAtom, () => {
-      if (!this.snapshot.rawAudio) this.controller?.cancel();
+    // A new destination ends the recording. A dropped connection does not: the audio waits for it.
+    this.unsubscribeRoute = appAtomRegistry.subscribe(voiceGrantAtom, () => {
+      if (!this.snapshot.rawAudio) this.controller?.ownerChanged();
     });
     this.unsubscribeRawAudio = appAtomRegistry.subscribe(rawAudioEnabledAtom, (enabled) => {
       const { rawAudio, state } = this.snapshot;
@@ -311,7 +321,7 @@ class GlobalVoiceSession {
       getTranscriber: () => {
         const route = appAtomRegistry.get(voiceRouteAtom);
         if (route !== null) return route.transcriber;
-        return isLocalAppleSpeechAvailable() ? appleTranscriber : null;
+        return isLocalAppleSpeechAvailable() ? localTranscriber : null;
       },
       requestPermission: async () => {
         const voice = getNativeVoice();
@@ -335,6 +345,11 @@ class GlobalVoiceSession {
       },
       releaseRecording: () => getNativeVoice().releaseRecording(),
       deleteRecording: (path) => getNativeVoice().deleteRecording(path),
+      onRecordingStarted: (path) => void recordingLibrary.start(path).catch(() => undefined),
+      onRecordingOutcome: async (path, outcome) => {
+        if (path)
+          await recordingLibrary.settle(path, outcome, this.snapshot.elapsedSeconds * 1_000);
+      },
       readDraft: () => this.target?.readDraft() ?? null,
       commitDraft: (text, selection) => this.target?.commitDraft(text, selection),
       onDraftCommitted: () => {
@@ -450,6 +465,14 @@ class GlobalVoiceSession {
 }
 
 export const globalVoiceSession = new GlobalVoiceSession();
+
+/** Once per launch: says where the audio is when the app closed during a dictation. */
+export async function announceInterruptedRecording(): Promise<void> {
+  await whenLaunchSettled();
+  const interrupted = await recordingLibrary.interrupted().catch(() => []);
+  const notice = interruptedRecordingNotice(interrupted, m);
+  if (notice) alert(notice.title, notice.description);
+}
 
 // apps/mobile's localVoiceTranscriberAtom: on Android unavailable until the first probe settles,
 // and probed again on foreground because a language model can install while the app is away.

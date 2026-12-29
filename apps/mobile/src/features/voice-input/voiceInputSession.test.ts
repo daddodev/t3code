@@ -322,10 +322,10 @@ describe("global voice input", () => {
 
       enabled = true;
       await session.retry();
-      if (rawAudio) {
-        expect(recorder.record).toHaveBeenCalledOnce();
-        await session.start(target);
-      }
+      // A dictation transcribes the audio it kept; a raw recording has to be made again.
+      expect(recorder.record).toHaveBeenCalledOnce();
+      expect(session.getSnapshot().state.phase).toBe(rawAudio ? "error" : "idle");
+      await session.start(target);
       expect(recorder.record).toHaveBeenCalledTimes(2);
       session.cancel("first");
     },

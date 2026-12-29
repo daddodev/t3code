@@ -8,6 +8,7 @@ it("never uploads a recording whose grant changed while the phone decoded it", a
   const decoded = Promise.withResolvers<Uint8Array>();
   const upload = vi.fn(async () => "hello");
   const transcriber = createEnvironmentTranscriber({
+    streamsLongRecordings: true,
     canSend: () => grant === 1,
     prepare: async () => "en",
     decode: () => {
@@ -33,6 +34,7 @@ it("uploads the decoded 16-bit samples only after the recording is finished", as
   });
   const ready = Promise.withResolvers<string>();
   const transcriber = createEnvironmentTranscriber({
+    streamsLongRecordings: true,
     canSend: () => true,
     prepare: () => ready.promise,
     decode: async () => new Uint8Array([255, 0, 128, 0, 64, 255]).subarray(1, 5),
@@ -56,6 +58,7 @@ it("uploads an odd-length M4A intact and rechecks the grant after reading it", a
   const decode = vi.fn();
   const readM4a = vi.fn(async () => bytes);
   const transcriber = createEnvironmentTranscriber({
+    streamsLongRecordings: true,
     canSend: () => granted,
     prepare: async () => "en",
     readM4a,

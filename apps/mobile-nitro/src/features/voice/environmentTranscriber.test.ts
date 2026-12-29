@@ -9,6 +9,7 @@ describe("createEnvironmentTranscriber", () => {
     let uploaded: SpeechUpload | null = null;
 
     const transcriber = createEnvironmentTranscriber({
+      streamsLongRecordings: true,
       canSend: () => true,
       prepare: async () => "en",
       decode: async () => s16le,
@@ -31,6 +32,7 @@ describe("createEnvironmentTranscriber", () => {
     let uploadCalls = 0;
 
     const transcriber = createEnvironmentTranscriber({
+      streamsLongRecordings: true,
       canSend: () => allowed,
       prepare: async () => "auto",
       decode: async () => {
@@ -53,6 +55,7 @@ describe("createEnvironmentTranscriber", () => {
 
   it("rejects empty or odd-length PCM buffers", async () => {
     const transcriber = createEnvironmentTranscriber({
+      streamsLongRecordings: true,
       canSend: () => true,
       prepare: async () => "auto",
       decode: async () => new Uint8Array([1, 2, 3]),

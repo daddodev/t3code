@@ -8,7 +8,12 @@ import {
 } from "@t3tools/client-runtime/voice-input";
 import type { SpeechUpload } from "@t3tools/shared/speech";
 
+// About two minutes at the bit rates the recorders use.
+const LONG_M4A_BYTES = 1_500_000;
+
 export function createEnvironmentTranscriber(input: {
+  /** False for a cloud provider, which takes one file. */
+  readonly streamsLongRecordings: boolean;
   readonly canSend: () => boolean;
   readonly prepare: (signal: AbortSignal) => Promise<string>;
   readonly readM4a?: ((path: string) => Promise<Uint8Array>) | undefined;
@@ -45,8 +50,14 @@ export function createEnvironmentTranscriber(input: {
         async transcribe(uri, { signal }) {
           await ready;
           check(signal);
-          const m4a = uri.endsWith(".m4a") ? input.readM4a : undefined;
-          const decoded = await (m4a ?? input.decode)(uri);
+          let m4a = uri.endsWith(".m4a") ? input.readM4a : undefined;
+          let decoded = await (m4a ?? input.decode)(uri);
+          // A long recording is sent as samples: the environment acknowledges those piece by piece,
+          // where one upload of the whole file would wait minutes for its only answer.
+          if (m4a && input.streamsLongRecordings && decoded.length > LONG_M4A_BYTES) {
+            m4a = undefined;
+            decoded = await input.decode(uri);
+          }
           check(signal);
           if (!decoded.length || (!m4a && decoded.length % 2)) {
             throw new VoiceTranscriptionError({

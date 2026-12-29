@@ -1,4 +1,5 @@
 import { ReadAloudSection } from "./ReadAloudSection";
+import { SavedRecordingsSection } from "./SavedRecordingsSection";
 import { type M, msg, useGT, useMessages, type Msg } from "gt-react-native";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
@@ -380,6 +381,7 @@ export function SettingsVoiceRouteScreen() {
             />
           </SettingsSection>
         ) : null}
+        <SavedRecordingsSection />
         <SettingsSection>
           <ListRow
             icon="slider.horizontal.3"

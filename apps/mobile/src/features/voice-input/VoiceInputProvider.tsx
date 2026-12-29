@@ -1,4 +1,4 @@
-import { useMessages } from "gt-react-native";
+import { getMessages, useMessages } from "gt-react-native";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
 import { AudioModule, RecordingPresets, type RecordingStatus } from "expo-audio";
@@ -20,7 +20,9 @@ import { getLocalVoiceTranscriber } from "../../native/voiceTranscription";
 import { createVoiceRecorder } from "../../native/voiceRecorder";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { getNativeShowcaseScene } from "../showcase/nativeShowcaseScene";
+import * as Dialog from "../../components/ui/Dialog";
 import {
+  interruptedRecordingNotice,
   resolveVoiceInputState,
   voiceInputBlocksSubmission,
   type VoiceTranscriber,
@@ -29,6 +31,7 @@ import { createLazyVoiceRecorder } from "./lazyVoiceRecorder";
 import { VOICE_WAVEFORM_SAMPLE_COUNT } from "./voiceInputMetering";
 import { VoiceInputSession } from "./voiceInputSession";
 import { createVoiceRecordingPermission } from "./voiceRecordingPermission";
+import { recordingLibrary } from "./savedRecordings";
 import {
   cloudVoiceKeysAtom,
   voiceGrantAtom,
@@ -210,6 +213,11 @@ export const voiceInputAtom = Atom.make((get) => {
       audioToken = null;
     },
     deleteRecording: (uri) => new File(uri).delete(),
+    onRecordingStarted: (uri) => void recordingLibrary.start(uri).catch(() => undefined),
+    onRecordingOutcome: async (uri, outcome) => {
+      if (uri)
+        await recordingLibrary.settle(uri, outcome, session.getSnapshot().elapsedSeconds * 1_000);
+    },
     sampleRecording: () => {
       const status = recorder.getStatus();
       return status?.isRecording
@@ -219,8 +227,9 @@ export const voiceInputAtom = Atom.make((get) => {
     publishAudioLevels: (levels) => audioLevels.set(levels),
     keepAwake: () => keepScreenAwake(`voice-input:${++keepAwakeSequence}`),
   });
-  get.subscribe(voiceRouteAtom, () => {
-    if (!session.getSnapshot().rawAudio) session.controller.cancel();
+  // A new destination ends the recording. A dropped connection does not: the audio waits for it.
+  get.subscribe(voiceGrantAtom, () => {
+    if (!session.getSnapshot().rawAudio) session.controller.ownerChanged();
   });
   get.subscribe(rawAudioChoiceAtom, (enabled) => {
     const { rawAudio, state } = session.getSnapshot();
@@ -237,6 +246,13 @@ export const voiceInputAtom = Atom.make((get) => {
       session.controller.cancel();
     }
   });
+  void whenLaunchSettled()
+    .then(async () => {
+      const m = await getMessages();
+      const notice = interruptedRecordingNotice(await recordingLibrary.interrupted(), m);
+      if (notice) Dialog.alert(notice.title, notice.description);
+    })
+    .catch(() => undefined);
   get.addFinalizer(() => {
     permission.dispose();
     session.dispose();

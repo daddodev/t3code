@@ -5,7 +5,7 @@ import { useMessages } from "../../i18n/messages.ts";
 import { t3Platform } from "../../platform/native.ts";
 import { hideVoicePill, showVoicePill } from "../../ui/uikit.ts";
 import { formatVoiceElapsed, resolveVoiceComposerPresentation } from "./voiceInputPresentation.ts";
-import { useGlobalVoiceInput } from "./voiceSession.ts";
+import { announceInterruptedRecording, useGlobalVoiceInput } from "./voiceSession.ts";
 
 /**
  * Mirrors apps/mobile's GlobalVoiceInputControl: renders a floating edge-docked dictation pill
@@ -35,6 +35,7 @@ export function GlobalVoiceInputControl() {
   // The hook returns a new object on every level update; the session behind it never changes.
   const { session } = voice;
 
+  useEffect(() => void announceInterruptedRecording(), []);
   useEffect(() => {
     if (!visible) {
       if (shownRef.current) {
