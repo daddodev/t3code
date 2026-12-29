@@ -53,3 +53,21 @@ it("keeps audio through a refused write and stores it with the next one", async 
   expect([pcm.byteLength, pcm[0], pcm[32_000]]).toEqual([64_000, 1, 2]);
   await deleteSavedRecordings([id]);
 });
+
+it("keeps the outcome of a recording that settles while its audio is still being written", async () => {
+  const writer = startSavedRecording(vi.fn());
+  let settling: Promise<void> | undefined;
+  const put = IDBObjectStore.prototype.put;
+  using _put = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function (
+    this: IDBObjectStore,
+    ...args: Parameters<typeof put>
+  ) {
+    settling ??= writer.settle({ kind: "transcribed", transcript: "saved words" });
+    return put.apply(this, args);
+  });
+  writer.append(second(1));
+  await vi.waitFor(() => expect(settling).toBeDefined());
+  await settling;
+  using _locks = closedTab();
+  expect(await recoverSavedRecordings()).toEqual([]);
+});

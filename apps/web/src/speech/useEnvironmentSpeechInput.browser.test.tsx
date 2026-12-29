@@ -806,6 +806,20 @@ it("delivers a queued submission for a persistent draft after switching owners",
   expect(mocks.storedDraft).toBe("dictated");
 });
 
+it("drops a queued send when an approval takes the composer, and still delivers the words", async () => {
+  setup({ destination: "env-a" });
+  const submit = vi.fn();
+  await using screen = await render(<Probe persistent />);
+  await act(() => mocks.voice.start());
+  await act(async () => {
+    mocks.voice.submitAfterDictation(submit);
+    // Sending now would answer the approval with a message the person wrote before seeing it.
+    await screen.rerender(<Probe persistent disabled />);
+  });
+  await vi.waitFor(() => expect(mocks.storedDraft).toBe("dictated"));
+  expect(submit).not.toHaveBeenCalled();
+});
+
 it("cancels a persistent recording immediately on owner switch when the stored draft is gone", async () => {
   setup({ destination: "env-a" });
   await using screen = await render(<Probe ownerKey="thread-a" persistent />);

@@ -10222,6 +10222,8 @@
   "0237efa9069e2814": "Nie udało się pobrać modelu. Sprawdź połączenie tego środowiska i spróbuj ponownie.",
   "1b2183fa95a0b204": [["provider"], " przez ", ["environment"]],
   "acda6b9c30387cd7": "Otwórz nagrania",
+  "d690051bf1ed27fe": "Nie udało się zapisać tego nagrania",
+  "f090210fad3790af": "Pobierz dźwięk, zanim zamkniesz tę stronę.",
   "f9aca37d9d1c0ab4": "Wprowadzanie głosowe nie ma szkicu, do którego można nagrywać.",
   "cd85878c946b1f14": "To nagranie nie jest zapisywane",
   "00387b063d7f4dd7": "Przeglądarka odmówiła zapisania dźwięku. Nie zamykaj tej strony, dopóki nie pojawi się transkrypcja.",

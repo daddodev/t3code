@@ -100,6 +100,7 @@ export function GlobalVoiceInputIndicator({ hidden = false }: { hidden?: boolean
             }
             errorCode={state.errorCode}
             retriesRecording={state.retriesRecording}
+            recordingUnsaved={state.recordingUnsaved}
             onRetry={() => void session.start(target)}
             onDismiss={() => session.cancel()}
           />

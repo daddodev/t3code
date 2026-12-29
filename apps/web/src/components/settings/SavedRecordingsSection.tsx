@@ -17,6 +17,7 @@ import { requestConfirmDialog } from "~/confirmDialog";
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { useClientSettings } from "~/hooks/useSettings";
 import { formatBytes } from "~/lib/formatBytes";
+import { downloadWav } from "~/speech/downloadWav";
 import {
   retrySavedRecording,
   useSavedRecordingRetries,
@@ -38,15 +39,6 @@ const COLLAPSED_COUNT = 5;
 async function wavUrl(id: string) {
   const s16le = await readSavedRecordingPcm(id);
   return URL.createObjectURL(new Blob([encodeSpeechWav({ s16le })], { type: "audio/wav" }));
-}
-
-async function download(recording: SavedVoiceRecording) {
-  const url = await wavUrl(recording.id);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `dictation-${new Date(recording.startedAt).toISOString().slice(0, 19).replaceAll(":", "-")}.wav`;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function RecordingPlayer({ id, label }: { id: string; label: string }) {
@@ -154,7 +146,9 @@ function SavedRecordingRow({ recording }: { recording: SavedVoiceRecording }) {
                   size="icon-sm"
                   variant="ghost"
                   aria-label={gt`Download the recording from ${{ time: title }}`}
-                  onClick={() => void download(recording)}
+                  onClick={async () =>
+                    downloadWav(await readSavedRecordingPcm(recording.id), recording.startedAt)
+                  }
                 />
               }
               label={gt({ context: "verb, saves a file" })`Download`}

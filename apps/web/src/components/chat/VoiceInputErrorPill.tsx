@@ -31,6 +31,7 @@ export function VoiceInputErrorPill(props: {
   errorCode?: VoiceInputErrorCode | undefined;
   /** The recording was kept: the action transcribes it, and the tooltip says where it is. */
   retriesRecording?: boolean | undefined;
+  recordingUnsaved?: boolean | undefined;
   disabled?: boolean;
   cancelShortcutLabel?: string | null;
   size?: "default" | "compact" | undefined;
@@ -84,7 +85,8 @@ export function VoiceInputErrorPill(props: {
           />
         }
         label={
-          props.retriesRecording || props.errorCode === "transcription-failed" ? (
+          !props.recordingUnsaved &&
+          (props.retriesRecording || props.errorCode === "transcription-failed") ? (
             <>
               <div>{message}</div>
               <div>{gt`The audio is saved in Settings → Voice.`}</div>

@@ -34,6 +34,7 @@ import {
   createAppleSpeechVoiceInputPlatform,
   createBrowserVoiceInputPlatform,
 } from "./browserVoiceInput";
+import { downloadWav } from "./downloadWav";
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
 import {
   bindAudioGrant,
@@ -137,6 +138,24 @@ function transcriptionOptions(
     ...(cue.trim() ? { speechCorrectionWord: cue } : {}),
     speechSilenceFiltering: settings.speechSilenceFiltering,
   };
+}
+
+/** The last way out for audio the browser would not store: a file, while this page still has it. */
+async function offerUnsavedRecording(uri: string) {
+  const m = await getMessages();
+  toastManager.add({
+    type: "warning",
+    timeout: 0,
+    title: m(msg("This recording couldn’t be saved")),
+    description: m(msg("Download its audio before you close this page.")),
+    actionProps: {
+      children: m(msg({ context: "verb, saves a file" })`Download`),
+      onClick: async () => {
+        const s16le = new Uint8Array(await (await fetch(uri)).arrayBuffer());
+        downloadWav(s16le, Date.now());
+      },
+    },
+  });
 }
 
 /** Transcribes saved audio with the destination and settings in effect now, without a draft. */
@@ -337,7 +356,12 @@ export class VoiceInputSession {
       releaseRecording: async () => platform.cancelRecording(),
       deleteRecording: platform.deleteRecording,
       // Not awaited: a slow disk must not hold the microphone's session.
-      onRecordingOutcome: (_uri, outcome) => void platform.settleRecording(outcome),
+      onRecordingOutcome: (uri, outcome) => {
+        void platform.settleRecording(outcome);
+        if (!platform.isRecordingUnsaved()) return;
+        if (uri && outcome.kind === "failed") void offerUnsavedRecording(uri);
+        throw new Error("The browser refused to store this recording.");
+      },
       postProcess,
       onPostProcessingError: async (error) => {
         const m = await getMessages();
@@ -482,6 +506,20 @@ export class VoiceInputSession {
 
   skipPostProcessing(): void {
     this.controller.skipPostProcessing();
+  }
+
+  /**
+   * The editor for `ownerKey` takes no input for now, such as while its connection is away or an
+   * approval waits. A queued send must not fire into that, but the recording goes on.
+   */
+  suspend(ownerKey: string): void {
+    if (this.target?.ownerKey !== ownerKey) return;
+    if (this.pendingSubmission) {
+      this.pendingSubmission = null;
+      this.publish({ ...this.snapshot, sendPending: false });
+    }
+    if (!this.target.persistent || this.target.readDraft() === null)
+      void this.controller.interruptRecording();
   }
 
   /** The editor for `ownerKey` now shows another draft; only a persistent target whose stored draft still exists keeps going. */

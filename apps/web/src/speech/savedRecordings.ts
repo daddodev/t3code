@@ -170,7 +170,20 @@ export type RecordingWriter = {
   readonly flush: () => void;
   /** Writes what remains and how the recording ended. A retry settles it again. */
   readonly settle: (outcome: VoiceRecordingOutcome) => Promise<void>;
+  /** True while the browser's last answer was to refuse this audio. */
+  readonly isRefused: () => boolean;
 };
+
+let askedToKeep = false;
+
+/** Asks the browser not to evict this audio when the disk runs low. Firefox asks the person. */
+async function keepStorage() {
+  if (askedToKeep) return;
+  askedToKeep = true;
+  try {
+    if (!(await navigator.storage.persisted())) await navigator.storage.persist();
+  } catch {}
+}
 
 /** `onUnsaved` fires once if the browser refuses to store the audio. */
 export function startSavedRecording(onUnsaved: (error: unknown) => void): RecordingWriter {
@@ -192,12 +205,14 @@ export function startSavedRecording(onUnsaved: (error: unknown) => void): Record
       .catch(() => resolve());
   });
   let pending: Uint8Array<ArrayBuffer>[] = [];
+  /** Bytes since the last attempt, so a full disk is not asked again for every new chunk. */
   let pendingBytes = 0;
   let position = 0;
   let reported = false;
+  let refused = false;
   let flushBytes = FLUSH_BYTES;
   let writes: Promise<void> = locked;
-  void navigator.storage?.persist?.().catch(() => false);
+  void keepStorage();
   void recoverSavedRecordings().catch(() => []);
 
   // Audio that could not be written stays pending, so the next write tries it again.
@@ -228,13 +243,15 @@ export function startSavedRecording(onUnsaved: (error: unknown) => void): Record
             if (existing.result !== undefined) write();
           });
         });
-        recording = next;
+        // Only the size: the recording may have settled while this was being written.
+        recording = { ...recording, sizeBytes, durationMs: next.durationMs };
         position += 1;
+        refused = false;
         flushBytes = FLUSH_BYTES;
       } catch (error) {
         flushBytes = Math.min(flushBytes * 2, MAX_FLUSH_BYTES);
         pending = [...chunks, ...pending];
-        pendingBytes = pending.reduce((sum, chunk) => sum + chunk.byteLength, 0);
+        refused = true;
         if (!reported) onUnsaved(error);
         reported = true;
       }
@@ -250,6 +267,7 @@ export function startSavedRecording(onUnsaved: (error: unknown) => void): Record
       }
     },
     flush: () => void flush(),
+    isRefused: () => refused,
     settle: async (outcome) => {
       recording = settled(recording, outcome);
       await flush();

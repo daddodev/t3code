@@ -9300,6 +9300,8 @@
   "0237efa9069e2814": "Impossible de télécharger le modèle. Vérifiez la connexion de cet environnement et réessayez.",
   "1b2183fa95a0b204": [["provider"], " via ", ["environment"]],
   "acda6b9c30387cd7": "Ouvrir les enregistrements",
+  "d690051bf1ed27fe": "Impossible de conserver cet enregistrement",
+  "f090210fad3790af": "Téléchargez l’audio avant de fermer cette page.",
   "f9aca37d9d1c0ab4": "La saisie vocale n’a aucun brouillon dans lequel enregistrer.",
   "cd85878c946b1f14": "Cet enregistrement n’est pas conservé",
   "00387b063d7f4dd7": "Votre navigateur a refusé de stocker l’audio. Gardez cette page ouverte jusqu’à l’arrivée de la transcription.",

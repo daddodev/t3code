@@ -39,6 +39,8 @@ export function createRecordingLibrary(host: RecordingLibraryHost) {
   let entries: ReadonlyArray<LibraryRecording> | null = null;
   const interrupted: LibraryRecording[] = [];
   let queue: Promise<unknown> = Promise.resolve();
+  /** Sources whose recordings the person deleted. Settling one again must not bring it back. */
+  const deletedSources = new Set<string>();
   const listeners = new Set<() => void>();
 
   const run = <A>(operation: (current: ReadonlyArray<LibraryRecording>) => Promise<A>) => {
@@ -66,8 +68,11 @@ export function createRecordingLibrary(host: RecordingLibraryHost) {
       recovered.push(kept);
       if (kept !== entry) interrupted.push(kept);
     }
-    await drop(recovered, new Set(expiredVoiceRecordings(recovered, host.now())));
-    return entries ?? [];
+    // A full disk refuses the new index, but the recordings must still be listed.
+    await drop(recovered, new Set(expiredVoiceRecordings(recovered, host.now()))).catch(
+      () => undefined,
+    );
+    return entries ?? recovered;
   };
   const save = async (next: ReadonlyArray<LibraryRecording>) => {
     entries = [...next].sort((left, right) => right.startedAt - left.startedAt);
@@ -107,9 +112,9 @@ export function createRecordingLibrary(host: RecordingLibraryHost) {
 
     start: (source: string) =>
       run(async (current) => {
-        await drop(current, new Set(expiredVoiceRecordings(current, host.now())));
+        // Listed first: a full disk that fails the cleanup must not leave this one unknown.
         await save([
-          ...(entries ?? []),
+          ...current,
           {
             id: host.randomId(),
             startedAt: host.now(),
@@ -121,13 +126,17 @@ export function createRecordingLibrary(host: RecordingLibraryHost) {
             file: null,
           },
         ]);
+        const saved = entries ?? [];
+        await drop(saved, new Set(expiredVoiceRecordings(saved, host.now())));
       }),
 
     settle: (source: string, outcome: VoiceRecordingOutcome, durationMs: number) =>
       run(async (current) => {
         const entry = current.find((candidate) => candidate.source === source);
-        // Deleted from the list since: settling a retry must not bring it back.
-        if (!entry) return;
+        if (!entry) {
+          if (deletedSources.has(source)) return;
+          throw new Error("This recording was never listed.");
+        }
         const next = await settled(
           { ...entry, durationMs: entry.durationMs || durationMs },
           outcome,
@@ -145,7 +154,11 @@ export function createRecordingLibrary(host: RecordingLibraryHost) {
         ),
       ),
 
-    remove: (ids: ReadonlyArray<string>) => run((current) => drop(current, new Set(ids))),
+    remove: (ids: ReadonlyArray<string>) =>
+      run((current) => {
+        for (const { id, source } of current) if (ids.includes(id)) deletedSources.add(source);
+        return drop(current, new Set(ids));
+      }),
 
     /** What the app was recording when it last closed. */
     interrupted: () => run(async () => interrupted),

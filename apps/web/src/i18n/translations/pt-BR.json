@@ -9278,6 +9278,8 @@
   "0237efa9069e2814": "Não foi possível baixar o modelo. Verifique a conexão deste ambiente e tente novamente.",
   "1b2183fa95a0b204": [["provider"], " via ", ["environment"]],
   "acda6b9c30387cd7": "Abrir gravações",
+  "d690051bf1ed27fe": "Não foi possível salvar esta gravação",
+  "f090210fad3790af": "Baixe o áudio antes de fechar esta página.",
   "f9aca37d9d1c0ab4": "A entrada de voz não tem um rascunho onde gravar.",
   "cd85878c946b1f14": "Esta gravação não está sendo salva",
   "00387b063d7f4dd7": "Seu navegador não permitiu armazenar o áudio. Mantenha esta página aberta até a transcrição chegar.",

@@ -51,6 +51,7 @@ export function createBrowserPcmCapture(
   // The whole recording as 16 kHz mono PCM16, kept even while it streams: a stream can fail late.
   let chunks: Uint8Array<ArrayBuffer>[] = [];
   let saved: RecordingWriter | undefined;
+  let unsaved = false;
   let audioContext: AudioContext | undefined;
   let worklet: AudioWorkletNode | undefined;
   let signal: AbortSignal | undefined;
@@ -188,7 +189,9 @@ export function createBrowserPcmCapture(
     record: () => {
       try {
         saved = startSavedRecording((error) => input.onUnsaved?.(error));
+        unsaved = false;
       } catch (error) {
+        unsaved = true;
         input.onUnsaved?.(error);
       }
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- AudioWorklet MessagePorts do not accept a target origin
@@ -229,6 +232,7 @@ export function createBrowserPcmCapture(
     recorder,
     cancelRecording: cleanupCapture,
     settleRecording: async (outcome: VoiceRecordingOutcome) => saved?.settle(outcome),
+    isRecordingUnsaved: () => unsaved || saved?.isRefused() === true,
     deleteRecording: (uri: string) => {
       URL.revokeObjectURL(uri);
       if (recordingUri === uri) recordingUri = null;

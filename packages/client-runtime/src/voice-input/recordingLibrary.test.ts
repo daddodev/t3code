@@ -9,7 +9,10 @@ function device() {
   const start = () =>
     createRecordingLibrary({
       readIndex: async () => disk.index,
-      writeIndex: async (json) => void (disk.index = json),
+      writeIndex: async (json) => {
+        if (disk.full) throw new Error("No space left");
+        disk.index = json;
+      },
       keep: async (source) => {
         if (source.includes("empty")) return null;
         if (disk.full) throw new Error("No space left");
@@ -49,6 +52,17 @@ it("keeps audio the app was recording when it closed, and a failure until its re
   await after.settle("failed.m4a", { kind: "transcribed", transcript: "late" }, 0);
   expect(after.getSnapshot()).toEqual([]);
   expect(disk.files.size).toBe(0);
+});
+
+it("reports audio it could not save when the disk was full from the start", async () => {
+  const { disk, start } = device();
+  const library = start();
+  await library.interrupted();
+  disk.full = true;
+  await expect(library.start("long.pcm")).rejects.toThrow("No space");
+  // A settle that passed here would tell the recorder its only file is safe to delete.
+  await expect(library.settle("long.pcm", { kind: "failed" }, 90_000)).rejects.toThrow("No space");
+  expect(library.getSnapshot()?.map(({ source }) => source)).toEqual(["long.pcm"]);
 });
 
 it("keeps listing audio it could not copy, and copies it once there is room", async () => {

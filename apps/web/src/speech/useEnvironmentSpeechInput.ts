@@ -387,8 +387,8 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     if (previous === input.ownerKey && !input.disabled) return;
     previousOwnerRef.current = input.ownerKey;
     startRequestRef.current += 1;
-    // A disabled editor, such as one that lost its connection, is not the person cancelling.
-    session?.ownerChanged(previous);
+    if (previous === input.ownerKey) session?.suspend(previous);
+    else session?.ownerChanged(previous);
   }, [input.ownerKey, input.disabled, session]);
 
   const submitAfterDictation = useStableCallback((submit: (text: string) => void) => {

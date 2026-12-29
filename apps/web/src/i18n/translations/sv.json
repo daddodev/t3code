@@ -9194,6 +9194,8 @@
   "0237efa9069e2814": "Kunde inte ladda ned modellen. Kontrollera den här miljöns anslutning och försök igen.",
   "1b2183fa95a0b204": [["provider"], " via ", ["environment"]],
   "acda6b9c30387cd7": "Öppna inspelningar",
+  "d690051bf1ed27fe": "Inspelningen kunde inte sparas",
+  "f090210fad3790af": "Ladda ner ljudet innan du stänger sidan.",
   "f9aca37d9d1c0ab4": "Röstinmatningen har inget utkast att spela in i.",
   "cd85878c946b1f14": "Den här inspelningen sparas inte",
   "00387b063d7f4dd7": "Webbläsaren kunde inte lagra ljudet. Håll sidan öppen tills transkriptionen är klar.",

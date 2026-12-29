@@ -72,6 +72,8 @@ export type VoiceInputState = {
   readonly errorCode?: VoiceInputErrorCode;
   /** The recording was kept, so the next start transcribes it instead of recording again. */
   readonly retriesRecording?: boolean;
+  /** Saving the audio failed, so only this session holds it. */
+  readonly recordingUnsaved?: boolean;
 };
 
 /** How a recording ended. Audio that never became text is `failed`, whatever stopped it. */
@@ -893,7 +895,8 @@ export class VoiceInputController {
         const transcriber = this.dependencies.getTranscriber();
         if (!transcriber)
           throw new VoiceTranscriptionError({
-            code: "unavailable",
+            // Passing: the connection may be on its way back.
+            code: "preparation-failed",
             ...translatableMessage(msg("Voice transcription is not available.")),
           });
         return await runTranscriptionOperation(async () => {
@@ -965,6 +968,7 @@ export class VoiceInputController {
         if (recordingUri) this.unsavedRecordingUris.delete(recordingUri);
       } catch {
         if (recordingUri) this.unsavedRecordingUris.add(recordingUri);
+        if (this.state.phase === "error") this.setState({ ...this.state, recordingUnsaved: true });
       }
     }
     this.recordingUri = null;

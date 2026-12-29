@@ -9095,6 +9095,8 @@
   "0237efa9069e2814": "Could not download the model. Check this environment's connection and try again.",
   "1b2183fa95a0b204": [["provider"], " via ", ["environment"]],
   "acda6b9c30387cd7": "Open recordings",
+  "d690051bf1ed27fe": "This recording couldn’t be saved",
+  "f090210fad3790af": "Download its audio before you close this page.",
   "f9aca37d9d1c0ab4": "Voice input has no draft to record into.",
   "cd85878c946b1f14": "This recording isn’t being saved",
   "00387b063d7f4dd7": "Your browser refused to store its audio. Keep this page open until the transcript arrives.",
