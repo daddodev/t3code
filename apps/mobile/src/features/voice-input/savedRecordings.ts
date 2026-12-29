@@ -24,8 +24,9 @@ const playbackFile = (name: string) => new File(Paths.cache, `dictation-${name}.
 /** Every dictation's audio, in the app's documents until it expires or the person deletes it. */
 export const recordingLibrary = createRecordingLibrary({
   readIndex: async () => {
-    const index = savedFile("index.json");
-    return index.exists ? index.text() : null;
+    // A move cut off on iOS can leave only the staged file.
+    const index = [savedFile("index.json"), savedFile("index.tmp")].find((file) => file.exists);
+    return index ? index.text() : null;
   },
   writeIndex: async (json) => {
     // Expo truncates before it writes, and a cut-off index would orphan every recording.

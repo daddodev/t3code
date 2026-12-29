@@ -14,6 +14,7 @@ import { getNativeVoice } from "../../state/voice.ts";
 
 const INDEX = "dictations/index.json";
 const path = (file: string) => `dictations/${file}`;
+const playbackPath = (file: string) => `dictation-copies/${file}-playing.wav`;
 
 /** Every dictation's audio, beside the app's preferences, until it expires or the person deletes it. */
 export const recordingLibrary = createRecordingLibrary({
@@ -29,7 +30,10 @@ export const recordingLibrary = createRecordingLibrary({
     await t3Platform().writeCacheFileBytes(path(file), bytes);
     return { file, sizeBytes: bytes.byteLength };
   },
-  remove: (file) => t3Platform().removeCacheFiles(path(file)),
+  remove: async (file) => {
+    await t3Platform().removeCacheFiles(path(file));
+    await t3Platform().removeCacheFiles(playbackPath(file));
+  },
   randomId: randomUUID,
   now: Date.now,
 });
@@ -75,9 +79,12 @@ export const savedRecordingWav = (recording: LibraryRecording): Promise<Uint8Arr
 
 /** Writes a WAV the audio player opens by URL; `dispose` deletes it. */
 export async function openSavedRecording(recording: LibraryRecording) {
-  const source = `dictation-copies/${recording.id}.wav`;
-  const playing = `dictation-copies/${recording.id}-playing.wav`;
+  if (recording.file === null) throw new Error("The recording was not kept.");
+  const source = `dictation-copies/${recording.file}.wav`;
+  const playing = playbackPath(recording.file);
   await t3Platform().writeCacheFileBytes(source, (await savedRecordingWav(recording)).buffer);
+  // A copy never replaces a file, and an app that closed while playing left one.
+  await t3Platform().removeCacheFiles(playing);
   const url = await t3Platform().copyCacheFile(source, playing);
   await t3Platform().removeCacheFiles(source);
   return { url, dispose: () => void t3Platform().removeCacheFiles(playing) };
