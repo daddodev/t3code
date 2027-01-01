@@ -6,8 +6,10 @@ import { File } from "expo-file-system";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { useCallback, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
-import { Effect } from "effect";
-import { Atom, AtomRegistry, AsyncResult } from "effect/reactivity";
+import * as Effect from "effect/Effect";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { makeMutable } from "react-native-reanimated";
 
 import {
@@ -34,6 +36,7 @@ import { createVoiceRecordingPermission } from "./voiceRecordingPermission";
 import { recordingLibrary } from "./savedRecordings";
 import {
   cloudVoiceKeysAtom,
+  disconnectedVoiceDestinationAtom,
   voiceGrantAtom,
   voiceRouteAtom,
   voiceSpeechStatusAtom,
@@ -70,8 +73,8 @@ export const deviceMicrophoneOrder = (saved?: ReadonlyArray<MicrophoneEntry>) =>
   microphoneOrder(saved, Platform.OS === "android" ? "android" : "ios");
 
 /**
- * "checking" until the first availability probe settles; re-probed on foreground. The Android
- * probe binds Google's speech service, so it waits until the launch splash is gone.
+ * "checking" until the first availability probe settles; re-probed on foreground. The probe asks
+ * the system's speech service, so it waits until the launch splash is gone.
  */
 export const localVoiceTranscriberAtom = makePermissionStatusAtom<
   VoiceTranscriber | null | "checking"
@@ -79,7 +82,7 @@ export const localVoiceTranscriberAtom = makePermissionStatusAtom<
   label: "mobile:voice-input:transcriber",
   initial: "checking",
   read: async () => {
-    if (Platform.OS === "android") await whenLaunchSettled();
+    await whenLaunchSettled();
     return getLocalVoiceTranscriber().catch(() => null);
   },
 }).pipe(Atom.keepAlive);
@@ -264,6 +267,7 @@ export const voiceInputAtom = Atom.make((get) => {
 export function useGlobalVoiceInput() {
   const { session, audioLevels } = useAtomValue(voiceInputAtom);
   const isTranscriberAvailable = useAtomValue(voiceInputAvailableAtom);
+  const disconnectedDestination = useAtomValue(disconnectedVoiceDestinationAtom);
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const m = useMessages();
   return {
@@ -271,6 +275,7 @@ export function useGlobalVoiceInput() {
     state: resolveVoiceInputState(snapshot.state, m),
     ownerFocused: snapshot.ownerKey !== null && snapshot.focusedOwners.has(snapshot.ownerKey),
     isAvailable: isTranscriberAvailable,
+    disconnectedDestination,
     canRetry: !snapshot.rawAudio && isTranscriberAvailable,
     audioLevels,
     isBusy: voiceInputBlocksSubmission(snapshot.state),

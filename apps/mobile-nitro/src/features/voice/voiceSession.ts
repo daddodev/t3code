@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   interruptedRecordingNotice,
   VoiceInputController,
+  retriesKeptDictation,
   resolveVoiceInputState,
   VoiceTranscriptionError,
   throwIfVoiceTranscriptionAborted,
@@ -14,7 +15,7 @@ import {
   type VoiceRecorder,
   type VoiceTranscriber,
 } from "@t3tools/client-runtime/voice-input";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-i18n";
 import { Platform } from "nitro-ui-core";
@@ -23,11 +24,12 @@ import { useSyncExternalStore } from "react";
 import { translatableMessage } from "@t3tools/client-runtime/errors";
 import { m, useMessages } from "../../i18n/messages.ts";
 import { onAppStateChange } from "../../platform/deviceSignals.ts";
-import { onFirstThreadRowsLoaded } from "../../platform/startupTrace.ts";
+import { whenLaunchSettled } from "../../platform/startupTrace.ts";
 import { preferencesAtom, readPreferences, savePreferences } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import {
   dictationEnabledAtom,
+  disconnectedVoiceDestinationAtom,
   getNativeVoice,
   voiceGrantAtom,
   voiceRouteAtom,
@@ -223,7 +225,10 @@ class GlobalVoiceSession {
     this.publish({ ...this.snapshot, focusedOwners, pendingSend });
   }
 
-  start(target: VoiceInputTarget): Promise<void> {
+  start(requested: VoiceInputTarget): Promise<void> {
+    const target = retriesKeptDictation(this.snapshot, requested.ownerKey)
+      ? { ...requested, recordingHandler: null }
+      : requested;
     const rawAudio = target.recordingHandler !== null;
     if (!canStartVoice(rawAudio)) return Promise.resolve();
     const controller = this.ensureController();
@@ -481,21 +486,9 @@ let localSpeechProbed = false;
 let localSpeechProbeGeneration = 0;
 const localSpeechListeners = new Set<() => void>();
 
-// apps/mobile's whenLaunchSettled: the Android probe binds the system speech service on the main
-// thread, so it waits for the first Chats rows to draw, or 3 s on a launch that lists none.
-let launchSettled: Promise<void> | undefined;
-function whenLaunchSettled(): Promise<void> {
-  return (launchSettled ??= new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, 3000);
-    onFirstThreadRowsLoaded(() => {
-      clearTimeout(timer);
-      resolve();
-    });
-  }));
-}
-
 function probeLocalSpeech(): void {
   const generation = ++localSpeechProbeGeneration;
+  // The Android probe binds the system speech service on the main thread, so it waits for launch.
   void whenLaunchSettled()
     // Render and subscribe both ask at launch; only the newest probe reaches the service.
     .then(() =>
@@ -554,6 +547,7 @@ export function useLocalSpeechAvailable(): boolean {
 export function useGlobalVoiceInput() {
   const enabled = useAtomValue(dictationEnabledAtom);
   const route = useAtomValue(voiceRouteAtom);
+  const disconnectedDestination = useAtomValue(disconnectedVoiceDestinationAtom);
   const snapshot = useSyncExternalStore(
     globalVoiceSession.subscribe,
     globalVoiceSession.getSnapshot,
@@ -566,6 +560,7 @@ export function useGlobalVoiceInput() {
     ...snapshot,
     state: resolveVoiceInputState(snapshot.state, m),
     isAvailable,
+    disconnectedDestination,
     canRetry: !snapshot.rawAudio && isAvailable,
     isBusy: voiceInputBlocksSubmission(snapshot.state),
     session: globalVoiceSession,

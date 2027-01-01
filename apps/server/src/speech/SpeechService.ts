@@ -8,7 +8,7 @@ import {
   type SpeechAudioEncoding,
   type SpeechModelUnloadTimeout,
   type SpeechTranscriptionOptions,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/speech";
 import { makeVoiceDecoder } from "@t3tools/shared/m4a";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { speechPcm16ToFloat32 } from "@t3tools/shared/speech";
@@ -123,6 +123,15 @@ export class SpeechModelNotFoundError extends Schema.TaggedError<SpeechModelNotF
   { modelId: Schema.String },
 ) {}
 
+export class SpeechModelUnmatchedError extends Schema.TaggedError<SpeechModelUnmatchedError>()(
+  "SpeechModelUnmatchedError",
+  { source: Schema.String },
+) {
+  override get message(): string {
+    return "No file at that path matches a speech model that is not installed yet.";
+  }
+}
+
 export class SpeechDownloadCancelledError extends Schema.TaggedError<SpeechDownloadCancelledError>()(
   "SpeechDownloadCancelledError",
   { modelId: Schema.String },
@@ -133,6 +142,7 @@ export type SpeechError =
   | SpeechInvalidAudioError
   | SpeechUnsupportedPlatformError
   | SpeechModelNotFoundError
+  | SpeechModelUnmatchedError
   | SpeechDownloadCancelledError
   | SpeechBusyError;
 
@@ -142,6 +152,7 @@ const isSpeechError = Schema.is(
     SpeechUnsupportedPlatformError,
     SpeechBusyError,
     SpeechModelNotFoundError,
+    SpeechModelUnmatchedError,
     SpeechDownloadCancelledError,
     SpeechOperationError,
   ]),
@@ -769,8 +780,7 @@ const make = Effect.gen(function* () {
               catch: (cause) => speechError("model preparation", cause),
             });
             const vadPath = yield* silenceModelPath(options, false);
-            const dictionary = normalizeSpeechCustomWords(options.speechCustomWords);
-            const customWords = dictionary.map(({ term }) => term);
+            const customWords = normalizeSpeechCustomWords(options.speechCustomWords).terms;
             const recognitionWords = speechRecognitionWords(options.speechHints, customWords);
             // The vocabulary capability guarantees plain transcription, not translation.
             const vocabularyFor = (inference: LoadedModel) =>
@@ -826,7 +836,7 @@ const make = Effect.gen(function* () {
             );
             const correct = makeSpeechTextCorrector(
               vocabularyFor(inference).length > 0 ? [] : customWords,
-              dictionary,
+              options.speechCustomWords,
             );
             return yield* finalizeTranscript(
               correct(result.text),
@@ -905,8 +915,7 @@ const make = Effect.gen(function* () {
     const definition = selectedModel(settings);
     if (downloading?.modelId === definition.id) return yield* new SpeechBusyError({ operation });
     const language = effectiveSpeechLanguage(definition, options.speechLanguage);
-    const dictionary = normalizeSpeechCustomWords(options.speechCustomWords);
-    const customWords = dictionary.map(({ term }) => term);
+    const customWords = normalizeSpeechCustomWords(options.speechCustomWords).terms;
     const recognitionWords = speechRecognitionWords(options.speechHints, customWords);
     let correct: (text: string) => string = (text) => text;
     const [modelPath, installedVadPath] = yield* Effect.all(
@@ -934,6 +943,7 @@ const make = Effect.gen(function* () {
       translateToEnglish =
         options.speechTranslateToEnglish &&
         !streamModel.supportsStreaming &&
+        definition.supportsTranslation &&
         streamModel.supportsTranslation &&
         language !== "en";
       const vocabulary =
@@ -948,7 +958,7 @@ const make = Effect.gen(function* () {
         ...(vocabulary ? { vocabulary } : {}),
       };
       await streamModel.begin(nativeOptions, options.speechSilenceFiltering, vadPath);
-      correct = makeSpeechTextCorrector(vocabulary ? [] : customWords, dictionary);
+      correct = makeSpeechTextCorrector(vocabulary ? [] : customWords, options.speechCustomWords);
       started = true;
     };
     // Audio already fed is kept only for the final pass or while a CPU restart is still possible.
@@ -1074,7 +1084,7 @@ const make = Effect.gen(function* () {
             );
         } else if (streamModel.supportsStreaming) {
           // The streaming decoder ignored the vocabulary, and no second pass applied it.
-          correct = makeSpeechTextCorrector(customWords, dictionary);
+          correct = makeSpeechTextCorrector(customWords, options.speechCustomWords);
         }
         finished = true;
         return correct(text);
@@ -1181,7 +1191,7 @@ const make = Effect.gen(function* () {
           .pipe(Effect.mapError((cause) => speechError("model linking", cause))),
       );
       const first = linked[0]?.id;
-      if (first === undefined) return yield* new SpeechModelNotFoundError({ modelId: source });
+      if (first === undefined) return yield* new SpeechModelUnmatchedError({ source });
       if (!(yield* store.isReady(selectedModel(settings))))
         yield* writeSettings("model linking", { speechModelId: first });
       return yield* modelsEffect;

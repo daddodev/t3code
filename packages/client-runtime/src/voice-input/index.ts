@@ -1,6 +1,7 @@
 export {
   VoiceInputController,
   resolveVoiceInputState,
+  retriesKeptDictation,
   MICROPHONE_PERMISSION_ERROR,
   voiceInputBlocksSubmission,
   type VoiceDraftSnapshot,
@@ -49,6 +50,7 @@ export {
   pendingAudioGrant,
   VOICE_AUDIO_GRANT_STORAGE_KEY,
   voiceAudioGrantSavedKey,
+  voiceDestinationDisconnected,
 } from "./destination.ts";
 export {
   createRecordingRetries,
@@ -92,4 +94,5 @@ export {
   prepareSpeechSynthesis,
   removeSpeechSynthesisModel,
   startSpeechSynthesis,
+  stopSpeechSynthesis,
 } from "./environment.ts";

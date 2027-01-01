@@ -3,13 +3,13 @@ import { msg } from "gt-i18n";
 import { translatableError } from "../errors/translatable.ts";
 import {
   SPEECH_STREAM_MAX_CHUNK_BYTES,
-  type SpeechAudioEncoding,
   SpeechStreamEvent,
+  type SpeechAudioEncoding,
   type SpeechStreamText,
   type SpeechTranscriptionOptions,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/speech";
 import * as Schema from "effect/Schema";
-import type { WebSocketLike } from "effect/socket/Socket";
+import type * as Socket from "effect/socket/Socket";
 import { encodeSpeechPcm16, speechPcm16ToFloat32 } from "@t3tools/shared/speech";
 
 // One answer covers up to 40 seconds of audio, which a CPU busy with other work can need minutes
@@ -30,10 +30,12 @@ export function openSpeechStream(input: {
   readonly canSend: () => boolean;
   readonly onText: (text: SpeechStreamText) => void;
   readonly onError: (error: Error) => void;
-  readonly createSocket?: (url: string) => WebSocketLike;
+  readonly createSocket?: (url: string) => Socket.WebSocketLike;
 }) {
   input.signal.throwIfAborted();
-  const socket: WebSocketLike = (input.createSocket ?? ((url) => new WebSocket(url)))(input.url);
+  const socket: Socket.WebSocketLike = (input.createSocket ?? ((url) => new WebSocket(url)))(
+    input.url,
+  );
   let resolveFinal!: (text: string) => void;
   let rejectFinal!: (error: Error) => void;
   const final = new Promise<string>((resolve, reject) => {
