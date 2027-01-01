@@ -150,7 +150,7 @@ function SavedRecordingRow(props: {
       ) : null}
       {playing ? (
         <View className="h-40">
-          <AudioFilePreview uri={playing} onRetry={() => setPlaying(null)} />
+          <AudioFilePreview uri={playing} environmentId={null} onRetry={() => setPlaying(null)} />
         </View>
       ) : null}
     </View>
