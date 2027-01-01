@@ -419,7 +419,10 @@ export class DelegateLaunches extends Context.Service<
         instanceId: ProviderInstanceId;
         model: string;
         startedAt: DateTime.Utc;
-        isUsageLoginCurrent: (auth?: ServerProvider["auth"]) => boolean;
+        cwd?: string | null;
+        isUsageLoginCurrent?: ((auth?: ServerProvider["auth"]) => boolean) | undefined;
+        /** For a provider that ties a login to each event instead of the session. */
+        isUsageReportCurrent?: ((workspaceKey?: string) => Effect.Effect<boolean>) | undefined;
       },
     ) => Effect.Effect<void>;
   }
@@ -1158,23 +1161,49 @@ const make = Effect.gen(function* () {
     }),
     finish: Effect.fn("DelegateLaunches.finish")(function* (attemptId, succeeded, success) {
       // Foreground turns have no grant. A successful request on the same login
-      // and model can disprove an old Codex limit even if usage probes failed.
-      if (succeeded && success && accounts.size) {
-        const { key } = yield* accountKey(success.instanceId);
-        const account = accounts.get(launchKey(key, success.model));
-        const route = account?.modelResets.get(success.model);
-        if (
-          account &&
-          route?.auth?.endpoint &&
-          !route.confirmed &&
-          typeof route.model === "string" &&
-          DateTime.toEpochMillis(success.startedAt) > route.at &&
-          success.isUsageLoginCurrent() &&
-          success.isUsageLoginCurrent(route.auth)
-        ) {
-          account.modelResets.delete(success.model);
-          limit(account, yield* Clock.currentTimeMillis);
-          yield* signal;
+      // and model can disprove an old limit even if usage probes failed.
+      if (
+        succeeded &&
+        success &&
+        accounts.values().some((held) => held.quota?.reset || held.modelResets.size)
+      ) {
+        const source = yield* accountKey(
+          success.instanceId,
+          undefined,
+          success.cwd && success.isUsageReportCurrent ? Effect.succeed(success.cwd) : undefined,
+        );
+        const reportCurrent = yield* (
+          success.isUsageReportCurrent?.(
+            "workspaceKey" in source ? source.workspaceKey : undefined,
+          ) ?? Effect.succeed(false)
+        );
+        const loginCurrent = (auth?: ServerProvider["auth"]) =>
+          success.isUsageLoginCurrent?.(auth) ?? reportCurrent;
+        // A refused run keeps the alias it asked for, while a finished turn names the slug that ran.
+        const instance = yield* instances.getInstance(success.instanceId);
+        const served = instance
+          ? (yield* instance.snapshot.getSnapshot).models.find(
+              ({ slug, aliases }) => slug === success.model || aliases?.includes(success.model),
+            )
+          : undefined;
+        const names = new Set([success.model, ...(served ? [served.slug] : [])]);
+        for (const alias of served?.aliases ?? []) names.add(alias);
+        const account = accounts.get(launchKey(source.key, success.model));
+        for (const name of names) {
+          const route = account?.modelResets.get(name);
+          if (
+            account &&
+            route?.auth?.endpoint &&
+            !route.confirmed &&
+            typeof route.model === "string" &&
+            DateTime.toEpochMillis(success.startedAt) > route.at &&
+            loginCurrent() &&
+            loginCurrent(route.auth)
+          ) {
+            account.modelResets.delete(name);
+            limit(account, yield* Clock.currentTimeMillis);
+            yield* signal;
+          }
         }
         const hold = account?.quota;
         if (
@@ -1182,10 +1211,10 @@ const make = Effect.gen(function* () {
           hold?.reset &&
           !hold.confirmed &&
           hold.source?.instanceId === success.instanceId &&
-          hold.source.model === success.model &&
+          names.has(hold.source.model) &&
           DateTime.toEpochMillis(success.startedAt) > hold.at &&
-          success.isUsageLoginCurrent() &&
-          success.isUsageLoginCurrent(hold.auth)
+          loginCurrent() &&
+          loginCurrent(hold.auth)
         ) {
           delete account.quota;
           account.pressure = transition(account.pressure, yield* Clock.currentTimeMillis, {

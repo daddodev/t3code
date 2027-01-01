@@ -19,6 +19,7 @@ import * as PubSub from "effect/PubSub";
 import * as Stream from "effect/Stream";
 import * as UsageLimitSources from "../usage/UsageLimitSources.ts";
 import type { ServerProvider } from "@t3tools/contracts/server";
+import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
 import { VcsProcessExitError } from "@t3tools/contracts/vcs";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
@@ -861,6 +862,135 @@ it.effect("an endpoint without usage windows holds the refused model to its rese
       ),
     );
   }),
+);
+
+it.effect("a Claude success on a custom endpoint frees the delegates its refusal held", () =>
+  Effect.gen(function* () {
+    const instanceId = ProviderInstanceId.make("claude-proxy");
+    const driver = ProviderDriverKind.make("claudeAgent");
+    const now = yield* DateTime.now;
+    const checkedAt = DateTime.formatIso(now);
+    const provider: ServerProvider = {
+      instanceId,
+      driver,
+      enabled: true,
+      installed: true,
+      version: null,
+      status: "ready",
+      auth: { status: "unknown", type: "customEndpoint", endpoint: "https://proxy.test" },
+      checkedAt,
+      models: [
+        {
+          slug: "claude-opus",
+          name: "Opus",
+          aliases: ["opus"],
+          isCustom: false,
+          capabilities: null,
+        },
+      ],
+      slashCommands: [],
+      skills: [],
+      usageLimits: { checkedAt, windows: [], unavailable: { reason: "unsupported" } },
+    };
+    const instance = {
+      instanceId,
+      driverKind: driver,
+      snapshot: { getSnapshot: Effect.succeed(provider) },
+    } as unknown as ProviderInstance;
+    const layer = DelegateLaunches.layer.pipe(
+      Layer.provide(
+        Layer.merge(
+          Layer.effect(
+            ProviderInstanceRegistry.ProviderInstanceRegistry,
+            Effect.map(ProviderInstanceRegistry.ProviderInstanceRegistry, (empty) =>
+              ProviderInstanceRegistry.ProviderInstanceRegistry.of({
+                ...empty,
+                getInstance: (id) => Effect.succeed(id === instanceId ? instance : undefined),
+                listInstances: Effect.succeed([instance]),
+              }),
+            ),
+          ).pipe(Layer.provide(ProviderInstanceRegistry.layerEmpty)),
+          Layer.effect(
+            ProviderRegistry.ProviderRegistry,
+            Effect.map(ProviderRegistry.ProviderRegistry, (empty) =>
+              ProviderRegistry.ProviderRegistry.of({
+                ...empty,
+                getProviders: Effect.succeed([provider]),
+              }),
+            ),
+          ).pipe(Layer.provide(ProviderRegistry.layerEmpty)),
+        ),
+      ),
+    );
+    yield* Effect.gen(function* () {
+      const launches = yield* DelegateLaunches.DelegateLaunches;
+      const refuse = Effect.fnUntraced(function* (reset: { minutes: number } | { days: number }) {
+        const at = yield* DateTime.now;
+        yield* launches.observe(
+          instanceId,
+          {
+            id: TurnItemId.make("proxy-429"),
+            providerThreadId,
+            startedAt: at,
+            updatedAt: at,
+            status: "failed",
+            failure: {
+              class: "usage_limit",
+              code: "429",
+              message: "All credentials are cooling down",
+              retryable: false,
+              resetAt: DateTime.formatIso(DateTime.add(at, reset)),
+            },
+          },
+          // The refused run keeps the alias its parent typed.
+          { timedRetries: new Map(), model: "opus", cwd: "/repo" },
+        );
+        yield* TestClock.adjust(1);
+      });
+      const acquire = (attempt: string) =>
+        launches.acquire(
+          instanceId,
+          threadId,
+          RunAttemptId.make(attempt),
+          { capacity: 4, release: Effect.void },
+          "opus",
+        );
+      const succeed = Effect.fnUntraced(function* (input: {
+        readonly model?: string;
+        readonly startedAt?: DateTime.Utc;
+        readonly sameLogin?: boolean;
+      }) {
+        yield* launches.finish(RunAttemptId.make("top-level"), true, {
+          instanceId,
+          model: input.model ?? "claude-opus",
+          startedAt: input.startedAt ?? (yield* DateTime.now),
+          cwd: "/repo",
+          isUsageReportCurrent: () => Effect.succeed(input.sameLogin ?? true),
+        });
+        yield* TestClock.adjust("3 seconds");
+      });
+
+      yield* refuse({ minutes: 4 });
+      const child = yield* acquire("child").pipe(
+        Effect.flatMap((grant) => grant.valid),
+        Effect.scoped,
+        Effect.forkScoped,
+      );
+      yield* succeed({ startedAt: now });
+      yield* succeed({ model: "claude-haiku" });
+      yield* succeed({ sameLogin: false });
+      assert.isUndefined(child.pollUnsafe());
+      yield* succeed({});
+      assert.isDefined(child.pollUnsafe());
+      assert.isTrue(yield* Fiber.join(child));
+
+      // A distant reset ends the start instead of parking it. Its resume must not wait for the reset.
+      yield* refuse({ days: 3 });
+      assert.equal((yield* Effect.flip(acquire("resumed")))._tag, "DelegateQuotaExceeded");
+      yield* succeed({});
+      assert.isTrue(yield* Effect.flatMap(acquire("resumed"), (grant) => grant.valid));
+    }).pipe(Effect.scoped, Effect.provide(layer));
+  }).pipe(Effect.scoped),
 );
 
 it.effect("a hub refill releases a held model before the reset it reported", () =>
